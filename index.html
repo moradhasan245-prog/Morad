@@ -332,11 +332,18 @@
       font-size: 14.5px;
       line-height: 1.48;
       word-break: break-word;
+      overflow-wrap: anywhere;
       position: relative;
       transform: translateZ(0);
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
+    }
+
+    .bubble-body {
+      white-space: pre-line;
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     .bubble.has-image {
@@ -540,7 +547,7 @@
       background: var(--surface);
       border-top: 1px solid var(--border);
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       gap: 8px;
     }
 
@@ -590,14 +597,18 @@
     .composer-input {
       flex: 1;
       min-width: 0;
-      height: 44px;
-      padding: 0 15px;
-      border-radius: 999px;
+      min-height: 44px;
+      max-height: 120px;
+      padding: 10px 15px;
+      border-radius: 20px;
       border: 1.5px solid #e2e8f0;
       background: #f8fafc;
       font-size: 14.5px;
+      line-height: 1.4;
       color: var(--text);
       outline: none;
+      resize: none;
+      overflow-y: auto;
       transition: border-color 0.2s ease, background 0.2s ease;
     }
 
@@ -705,11 +716,12 @@
 
     .edit-textarea {
       width: 100%;
-      min-height: 86px;
+      min-height: 96px;
       padding: 12px;
       border-radius: 12px;
       border: 1.5px solid var(--border);
       font-size: 14.5px;
+      line-height: 1.45;
       color: var(--text);
       outline: none;
       resize: vertical;
@@ -865,7 +877,7 @@
         </button>
         <input type="file" id="chatImgInput" accept="image/*" style="display:none;" />
         <input type="file" id="replaceImgInput" accept="image/*" style="display:none;" />
-        <input id="msgInput" class="composer-input" type="text" placeholder="মেসেজ লিখুন..." autocomplete="off" />
+        <textarea id="msgInput" class="composer-input" rows="1" placeholder="মেসেজ লিখুন..." autocomplete="off"></textarea>
         <button id="sendBtn" class="send-btn" type="submit" tabindex="-1">পাঠান</button>
       </form>
     </div>
@@ -977,6 +989,19 @@
     const resolvedTelegramUrls = new Map();
     const ackSentDeliveredIds = new Set();
     const ackSentSeenIds = new Set();
+
+    function preserveMessageStyle(raw) {
+      if (typeof raw !== "string") return "";
+      return raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\n+$/g, "");
+    }
+
+    function autoResizeComposerInput() {
+      msgInput.style.height = "auto";
+      const nextHeight = Math.min(Math.max(msgInput.scrollHeight, 44), 120);
+      msgInput.style.height = nextHeight + "px";
+    }
+
+    msgInput.addEventListener("input", autoResizeComposerInput);
 
     function isChatCurrentlyVisible() {
       if (!session || !session.nodeKey) return false;
@@ -1656,8 +1681,8 @@
       let bodyEl = el.querySelector(".bubble-body");
       let timeEl = el.querySelector(".bubble-time");
 
-      const displayText = (msg.text || "").trim();
-      if (displayText) {
+      const displayText = preserveMessageStyle(msg.text || "");
+      if (displayText.length > 0) {
         if (!bodyEl) {
           bodyEl = document.createElement("div");
           bodyEl.className = "bubble-body";
@@ -2186,7 +2211,7 @@
           updateBubbleContent(bubbleEl, uploadingStateMsg);
         }
 
-        const captionText = prevData.text || "";
+        const captionText = preserveMessageStyle(prevData.text || "");
         const tgResult = await uploadImageToTelegramBot(
           newImageDataUrl,
           `Replaced Chat Image\nFrom: ${session.username} (${session.userId})\nNode: ${session.nodeKey}${captionText ? `\nCaption: ${captionText}` : ""}`,
@@ -2244,6 +2269,7 @@
     function clearComposerInput() {
       msgInput.value = "";
       msgInput.textContent = "";
+      msgInput.style.height = "44px";
     }
 
     sendBtn.addEventListener("pointerdown", (e) => {
@@ -2256,9 +2282,10 @@
       e.preventDefault();
       if (isCurrentUserBlocked || !session) return;
 
-      const text = msgInput.value.trim();
+      const rawText = msgInput.value;
+      const text = preserveMessageStyle(rawText);
       const imageToSend = pendingChatImageDataUrl;
-      if (!text && !imageToSend) return;
+      if (!text.trim() && !imageToSend) return;
 
       const netOk = await verifyRealInternetConnection();
       if (!netOk) {
@@ -2327,7 +2354,8 @@
         clearComposerInput();
         await silentSyncMessages(true);
       } catch {
-        msgInput.value = text;
+        msgInput.value = rawText;
+        autoResizeComposerInput();
         alert("মেসেজ পাঠানো যায়নি বা ইন্টারনেট সংযোগ নেই।");
       } finally {
         sendBtn.disabled = false;
@@ -2382,7 +2410,7 @@
 
     actionEditBtn.addEventListener("click", () => {
       if (!selectedMessage || isCurrentUserBlocked) return;
-      editMsgTextarea.value = selectedMessage.text || "";
+      editMsgTextarea.value = preserveMessageStyle(selectedMessage.text || "");
       actionOverlay.classList.remove("active");
       editModalOverlay.classList.add("active");
       editMsgTextarea.focus();
@@ -2404,8 +2432,8 @@
 
     editSaveBtn.addEventListener("click", async () => {
       if (!selectedMessage || !session || isCurrentUserBlocked) return;
-      const updatedText = editMsgTextarea.value.trim();
-      if (!updatedText) return;
+      const updatedText = preserveMessageStyle(editMsgTextarea.value);
+      if (!updatedText.trim()) return;
 
       const msgId = selectedMessage.id;
       editSaveBtn.disabled = true;
