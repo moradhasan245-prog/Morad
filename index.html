@@ -322,6 +322,49 @@
       -webkit-touch-callout: none;
     }
 
+    .bubble.has-image {
+      padding: 7px 7px 9px 7px;
+    }
+
+    .bubble.has-image .bubble-body,
+    .bubble.has-image .bubble-time {
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    .bubble-img-wrap {
+      width: 100%;
+      max-width: 240px;
+      min-width: 160px;
+      min-height: 120px;
+      border-radius: 13px;
+      overflow: hidden;
+      background: rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+    }
+
+    .bubble.user .bubble-img-wrap {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .bubble-img {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .bubble-img-loading {
+      font-size: 12px;
+      padding: 28px 16px;
+      opacity: 0.85;
+      text-align: center;
+    }
+
     .bubble.user {
       align-self: flex-end;
       background: var(--user-bubble);
@@ -361,18 +404,98 @@
       color: var(--muted);
     }
 
+    /* Image Attachment Preview Bar */
+    .attach-preview-bar {
+      display: none;
+      padding: 8px 12px;
+      background: #fff1f2;
+      border-top: 1px solid #fecdd3;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .attach-preview-bar.active {
+      display: flex;
+    }
+
+    .attach-preview-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .attach-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1.5px solid var(--primary);
+      flex-shrink: 0;
+    }
+
+    .attach-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary-deep);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .attach-remove-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(190, 18, 60, 0.14);
+      color: var(--primary-deep);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
     /* Composer */
     .composer {
-      padding: 10px 12px;
+      padding: 10px 10px;
       background: var(--surface);
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .composer.hidden {
       display: none;
+    }
+
+    .img-pick-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid #fecdd3;
+      background: var(--primary-soft);
+      color: var(--primary-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+
+    .img-pick-btn:active {
+      transform: scale(0.94);
+    }
+
+    .img-pick-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .blocked-banner {
@@ -392,8 +515,9 @@
 
     .composer-input {
       flex: 1;
+      min-width: 0;
       height: 44px;
-      padding: 0 16px;
+      padding: 0 15px;
       border-radius: 999px;
       border: 1.5px solid #e2e8f0;
       background: #f8fafc;
@@ -410,7 +534,7 @@
 
     .send-btn {
       height: 44px;
-      padding: 0 18px;
+      padding: 0 16px;
       border-radius: 999px;
       border: none;
       background: var(--user-bubble);
@@ -540,6 +664,48 @@
       background: var(--user-bubble);
       color: #ffffff;
     }
+
+    /* Fullscreen Image Viewer */
+    .img-viewer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 80;
+      padding: 16px;
+    }
+
+    .img-viewer-overlay.active {
+      display: flex;
+    }
+
+    .img-viewer-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .img-viewer-full {
+      max-width: 100%;
+      max-height: 84dvh;
+      border-radius: 14px;
+      object-fit: contain;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+    }
   </style>
 </head>
 <body>
@@ -598,7 +764,24 @@
         আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে। আপনি বর্তমানে মেসেজ পাঠাতে পারবেন না।
       </div>
 
+      <!-- সিলেক্ট করা ইমেজের প্রিভিউ বার -->
+      <div id="attachPreviewBar" class="attach-preview-bar">
+        <div class="attach-preview-left">
+          <img id="attachThumbImg" class="attach-thumb" alt="Selected" />
+          <div id="attachLabel" class="attach-label">ছবি পাঠানোর জন্য প্রস্তুত</div>
+        </div>
+        <button id="attachRemoveBtn" class="attach-remove-btn" type="button" title="বাতিল করুন">×</button>
+      </div>
+
       <form id="composer" class="composer">
+        <button id="chatImgBtn" class="img-pick-btn" type="button" title="ছবি পাঠান">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </button>
+        <input type="file" id="chatImgInput" accept="image/*" style="display:none;" />
         <input id="msgInput" class="composer-input" type="text" placeholder="মেসেজ লিখুন..." autocomplete="off" />
         <button id="sendBtn" class="send-btn" type="submit" tabindex="-1">পাঠান</button>
       </form>
@@ -627,6 +810,12 @@
     </div>
   </div>
 
+  <!-- ফুল-স্ক্রিন ইমেজ ভিউয়ার -->
+  <div id="imgViewerOverlay" class="img-viewer-overlay">
+    <button id="imgViewerClose" class="img-viewer-close" type="button">×</button>
+    <img id="imgViewerFull" class="img-viewer-full" alt="Full Image" />
+  </div>
+
   <script>
     const DB_BASE = "https://food-list-84d75-default-rtdb.europe-west1.firebasedatabase.app/Chatting/User";
     const TG_BOT_TOKEN = "9213617990:AAE3MZgVVShk8C1PKhbTV2dcFxQv9dMkRsk";
@@ -653,7 +842,15 @@
     const editBtn = document.getElementById("editBtn");
     const messagesBox = document.getElementById("messagesBox");
     const blockedBanner = document.getElementById("blockedBanner");
+
+    const attachPreviewBar = document.getElementById("attachPreviewBar");
+    const attachThumbImg = document.getElementById("attachThumbImg");
+    const attachLabel = document.getElementById("attachLabel");
+    const attachRemoveBtn = document.getElementById("attachRemoveBtn");
+
     const composer = document.getElementById("composer");
+    const chatImgBtn = document.getElementById("chatImgBtn");
+    const chatImgInput = document.getElementById("chatImgInput");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
 
@@ -668,14 +865,21 @@
     const editCancelBtn = document.getElementById("editCancelBtn");
     const editSaveBtn = document.getElementById("editSaveBtn");
 
+    const imgViewerOverlay = document.getElementById("imgViewerOverlay");
+    const imgViewerClose = document.getElementById("imgViewerClose");
+    const imgViewerFull = document.getElementById("imgViewerFull");
+
     let session = null;
     let bgTimer = null;
     let isFetching = false;
     let selectedMessage = null;
     let pendingAvatarDataUrl = "";
     let pendingAvatarChanged = false;
+    let pendingChatImageDataUrl = "";
     let isCurrentUserBlocked = false;
+
     const renderedMessages = new Map();
+    const resolvedTelegramUrls = new Map();
 
     function createUserId() {
       return "mh_" + Math.random().toString(36).substring(2, 8);
@@ -720,6 +924,22 @@
       } catch {}
     }
 
+    function openImageViewer(src) {
+      if (!src) return;
+      imgViewerFull.src = src;
+      imgViewerOverlay.classList.add("active");
+    }
+
+    function closeImageViewer() {
+      imgViewerOverlay.classList.remove("active");
+      imgViewerFull.removeAttribute("src");
+    }
+
+    imgViewerClose.addEventListener("click", closeImageViewer);
+    imgViewerOverlay.addEventListener("click", (e) => {
+      if (e.target === imgViewerOverlay) closeImageViewer();
+    });
+
     function setPickerPhoto(dataUrl) {
       pendingAvatarDataUrl = dataUrl || "";
       if (pendingAvatarDataUrl) {
@@ -742,18 +962,34 @@
       }
     }
 
+    function setPendingChatImage(dataUrl) {
+      pendingChatImageDataUrl = dataUrl || "";
+      if (pendingChatImageDataUrl) {
+        attachThumbImg.src = pendingChatImageDataUrl;
+        attachLabel.textContent = "ছবি পাঠানোর জন্য প্রস্তুত";
+        attachPreviewBar.classList.add("active");
+      } else {
+        attachThumbImg.removeAttribute("src");
+        attachPreviewBar.classList.remove("active");
+      }
+    }
+
     function applyBlockUiState(blocked) {
       isCurrentUserBlocked = Boolean(blocked);
       if (isCurrentUserBlocked) {
         composer.classList.add("hidden");
+        attachPreviewBar.classList.remove("active");
         blockedBanner.classList.add("active");
       } else {
         composer.classList.remove("hidden");
         blockedBanner.classList.remove("active");
+        if (pendingChatImageDataUrl) {
+          attachPreviewBar.classList.add("active");
+        }
       }
     }
 
-    // গ্যালারি থেকে সিলেক্ট করা ছবি সেন্টার-ক্রপ করে ৩৬০x৩৬০ JPEG DataURL তৈরি
+    // প্রোফাইল ফটো সেন্টার-ক্রপ করে ৩৬০x৩৬০ JPEG DataURL তৈরি
     function cropCenterSquareDataUrl(file, outputSize = 360) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -781,6 +1017,41 @@
       });
     }
 
+    // চ্যাটে পাঠানোর ইমেজ মূল রেশিও ঠিক রেখে অপ্টিমাইজ করে DataURL তৈরি
+    function prepareChatImageDataUrl(file, maxDimension = 1080) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let targetW = img.width;
+            let targetH = img.height;
+            if (targetW > maxDimension || targetH > maxDimension) {
+              if (targetW >= targetH) {
+                targetH = Math.round((targetH * maxDimension) / targetW);
+                targetW = maxDimension;
+              } else {
+                targetW = Math.round((targetW * maxDimension) / targetH);
+                targetH = maxDimension;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext("2d");
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+            resolve(canvas.toDataURL("image/jpeg", 0.84));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
     function dataUrlToBlob(dataUrl) {
       const parts = dataUrl.split(",");
       const mimeMatch = parts[0].match(/:(.*?);/);
@@ -794,16 +1065,33 @@
       return new Blob([arr], { type: mime });
     }
 
-    // প্রোফাইল ফটো সরাসরি টেলিগ্রাম বটে আপলোড করে file_id ও ডাউনলোড URL রিটার্ন করে
-    async function uploadPhotoToTelegramBot(dataUrl, userInfo) {
+    async function resolveTelegramImageUrl(fileId, fallbackUrl) {
+      if (fileId && resolvedTelegramUrls.has(fileId)) {
+        return resolvedTelegramUrls.get(fileId);
+      }
+      if (fileId) {
+        try {
+          const fileRes = await fetch(`${TG_API_BASE}/getFile?file_id=${encodeURIComponent(fileId)}`);
+          const fileJson = await fileRes.json();
+          if (fileJson.ok && fileJson.result && fileJson.result.file_path) {
+            const freshUrl = `https://api.telegram.org/file/bot${TG_BOT_TOKEN}/${fileJson.result.file_path}`;
+            resolvedTelegramUrls.set(fileId, freshUrl);
+            return freshUrl;
+          }
+        } catch {}
+      }
+      return fallbackUrl || "";
+    }
+
+    // টেলিগ্রাম বটে ছবি আপলোড করে file_id ও ডাউনলোড URL রিটার্ন করে
+    async function uploadImageToTelegramBot(dataUrl, captionText, filename) {
       const blob = dataUrlToBlob(dataUrl);
       const formData = new FormData();
       formData.append("chat_id", TG_CHAT_ID);
-      formData.append("photo", blob, `${userInfo.nodeKey || "avatar"}.jpg`);
-      formData.append(
-        "caption",
-        `Profile Avatar\nName: ${userInfo.username}\nUser ID: ${userInfo.userId}\nNode: ${userInfo.nodeKey}`
-      );
+      formData.append("photo", blob, filename || "photo.jpg");
+      if (captionText) {
+        formData.append("caption", captionText);
+      }
 
       const sendRes = await fetch(`${TG_API_BASE}/sendPhoto`, {
         method: "POST",
@@ -817,23 +1105,11 @@
       const photoSizes = sendJson.result.photo;
       const bestPhoto = photoSizes[photoSizes.length - 1];
       const fileId = bestPhoto.file_id;
+      const fileUrl = await resolveTelegramImageUrl(fileId, "");
 
-      let fileUrl = "";
-      try {
-        const fileRes = await fetch(`${TG_API_BASE}/getFile?file_id=${encodeURIComponent(fileId)}`);
-        const fileJson = await fileRes.json();
-        if (fileJson.ok && fileJson.result && fileJson.result.file_path) {
-          fileUrl = `https://api.telegram.org/file/bot${TG_BOT_TOKEN}/${fileJson.result.file_path}`;
-        }
-      } catch {}
-
-      return {
-        fileId,
-        fileUrl
-      };
+      return { fileId, fileUrl };
     }
 
-    // ইউজারের নিজের ডিভাইস/ব্রাউজার থেকে হাইড করা মেসেজের আইডি লিস্ট (সার্ভার থেকে ডিলিট হবে না)
     function getHiddenMessageIds() {
       if (!session) return new Set();
       try {
@@ -854,7 +1130,6 @@
       } catch {}
     }
 
-    // ইউজার ডিলিট করলে সার্ভারে মেসেজ নোড না মুছে শুধু deletedByUser: true মার্ক করে
     async function markDeletedByUserOnServer(msgId) {
       if (!session || !msgId) return;
       const patchUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msgId)}.json`;
@@ -930,7 +1205,11 @@
       selectedMessage = msg;
       document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
       if (bubbleEl) bubbleEl.classList.add("selected");
-      actionPreview.textContent = msg.text;
+
+      const hasImage = Boolean(msg.imageFileId || msg.imageUrl);
+      actionPreview.textContent = msg.text || (hasImage ? "ছবি" : "মেসেজ");
+      // শুধু ইমেজ মেসেজ হলে এডিট বাটন হাইড থাকবে (ক্যাপশন থাকলে বা টেক্সট মেসেজ হলে এডিট করা যাবে)
+      actionEditBtn.style.display = (!hasImage || Boolean(msg.text)) ? "block" : "none";
       actionOverlay.classList.add("active");
     }
 
@@ -999,23 +1278,82 @@
       });
     }
 
+    function renderBubbleImage(imgWrap, msg) {
+      const sig = `${msg.imageFileId || ""}|${msg.imageUrl || ""}|${msg._localPreview || ""}`;
+      if (imgWrap.dataset.imgSig === sig) return;
+      imgWrap.dataset.imgSig = sig;
+
+      if (msg._localPreview) {
+        imgWrap.innerHTML = `<img class="bubble-img" src="${msg._localPreview}" alt="Image" />`;
+        const imgEl = imgWrap.querySelector("img");
+        imgEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openImageViewer(msg._localPreview);
+        });
+        return;
+      }
+
+      imgWrap.innerHTML = `<div class="bubble-img-loading">ছবি লোড হচ্ছে...</div>`;
+      resolveTelegramImageUrl(msg.imageFileId, msg.imageUrl).then((finalUrl) => {
+        if (!finalUrl) {
+          imgWrap.innerHTML = `<div class="bubble-img-loading">ছবি লোড করা যায়নি</div>`;
+          return;
+        }
+        imgWrap.innerHTML = `<img class="bubble-img" src="${finalUrl}" alt="Image" loading="lazy" />`;
+        const imgEl = imgWrap.querySelector("img");
+        imgEl.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openImageViewer(finalUrl);
+        });
+      });
+    }
+
     function updateBubbleContent(el, msg) {
       el._msgData = msg;
+      const hasImage = Boolean(msg.imageFileId || msg.imageUrl || msg._localPreview);
+      if (hasImage) {
+        el.classList.add("has-image");
+      } else {
+        el.classList.remove("has-image");
+      }
+
+      let imgWrap = el.querySelector(".bubble-img-wrap");
+      if (hasImage) {
+        if (!imgWrap) {
+          imgWrap = document.createElement("div");
+          imgWrap.className = "bubble-img-wrap";
+          el.insertBefore(imgWrap, el.firstChild);
+        }
+        renderBubbleImage(imgWrap, msg);
+      } else if (imgWrap) {
+        imgWrap.remove();
+      }
+
       let bodyEl = el.querySelector(".bubble-body");
       let timeEl = el.querySelector(".bubble-time");
 
-      if (!bodyEl) {
-        bodyEl = document.createElement("div");
-        bodyEl.className = "bubble-body";
-        el.appendChild(bodyEl);
+      const displayText = (msg.text || "").trim();
+      if (displayText) {
+        if (!bodyEl) {
+          bodyEl = document.createElement("div");
+          bodyEl.className = "bubble-body";
+          if (timeEl) {
+            el.insertBefore(bodyEl, timeEl);
+          } else {
+            el.appendChild(bodyEl);
+          }
+        }
+        bodyEl.textContent = displayText;
+      } else if (bodyEl) {
+        bodyEl.remove();
       }
+
       if (!timeEl) {
         timeEl = document.createElement("div");
         timeEl.className = "bubble-time";
         el.appendChild(timeEl);
       }
 
-      bodyEl.textContent = msg.text;
       const clockText = msg.time || formatClock(msg.timestamp || Date.now());
       timeEl.textContent = msg.edited ? `${clockText} • সম্পাদিত` : clockText;
     }
@@ -1046,7 +1384,6 @@
       }
     }
 
-    // অ্যাডমিন থেকে অ্যাকাউন্ট ডিলিট বা ব্লক করা হয়েছে কি না তা চেক করে
     async function checkAccountStatusFromServer() {
       if (!session) return true;
       try {
@@ -1131,8 +1468,15 @@
             changed = true;
           } else {
             const prevData = prevEl._msgData;
-            if (!prevData || prevData.text !== m.text || Boolean(prevData.edited) !== Boolean(m.edited)) {
-              updateBubbleContent(prevEl, m);
+            if (
+              !prevData ||
+              prevData.text !== m.text ||
+              prevData.imageFileId !== m.imageFileId ||
+              prevData.imageUrl !== m.imageUrl ||
+              Boolean(prevData.edited) !== Boolean(m.edited)
+            ) {
+              const merged = { ...m, _localPreview: prevData?._localPreview || "" };
+              updateBubbleContent(prevEl, merged);
               changed = true;
             }
           }
@@ -1150,18 +1494,24 @@
       }
     }
 
-    async function postMessage(text) {
+    async function postMessage(text, imageMeta = null) {
       if (!session || isCurrentUserBlocked) return;
       const now = Date.now();
       const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
 
       const payload = {
         sender: "user",
-        text,
+        text: text || "",
         time: formatClock(now),
         timestamp: now,
         deletedByUser: false
       };
+
+      if (imageMeta && (imageMeta.fileId || imageMeta.fileUrl)) {
+        payload.type = "image";
+        payload.imageFileId = imageMeta.fileId || "";
+        payload.imageUrl = imageMeta.fileUrl || "";
+      }
 
       const res = await fetch(msgUrl, {
         method: "POST",
@@ -1184,6 +1534,7 @@
       chatView.style.display = "flex";
       headerName.textContent = data.username;
       renderHeaderAvatar(data.username, data.photoDataUrl || data.photoUrl || "");
+      setPendingChatImage("");
       applyBlockUiState(Boolean(data.blocked));
 
       renderedMessages.clear();
@@ -1274,11 +1625,11 @@
 
         if (pendingAvatarChanged && pendingAvatarDataUrl) {
           startBtn.textContent = "প্রোফাইল ফটো আপলোড হচ্ছে...";
-          const tgResult = await uploadPhotoToTelegramBot(pendingAvatarDataUrl, {
-            username,
-            userId,
-            nodeKey
-          });
+          const tgResult = await uploadImageToTelegramBot(
+            pendingAvatarDataUrl,
+            `Profile Avatar\nName: ${username}\nUser ID: ${userId}\nNode: ${nodeKey}`,
+            `${nodeKey}_avatar.jpg`
+          );
           photoFileId = tgResult.fileId;
           photoUrl = tgResult.fileUrl;
           photoDataUrl = pendingAvatarDataUrl;
@@ -1314,6 +1665,29 @@
       showOnboarding(session);
     });
 
+    // চ্যাটে ইমেজ সিলেক্ট ও প্রিভিউ
+    chatImgBtn.addEventListener("click", () => {
+      if (isCurrentUserBlocked) return;
+      chatImgInput.value = "";
+      chatImgInput.click();
+    });
+
+    chatImgInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const preparedDataUrl = await prepareChatImageDataUrl(file, 1080);
+        setPendingChatImage(preparedDataUrl);
+        msgInput.focus();
+      } catch {
+        alert("ছবিটি প্রস্তুত করা যায়নি, অন্য ছবি চেষ্টা করুন।");
+      }
+    });
+
+    attachRemoveBtn.addEventListener("click", () => {
+      setPendingChatImage("");
+    });
+
     function clearComposerInput() {
       msgInput.value = "";
       msgInput.textContent = "";
@@ -1327,23 +1701,43 @@
 
     composer.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (isCurrentUserBlocked) return;
+      if (isCurrentUserBlocked || !session) return;
+
       const text = msgInput.value.trim();
-      if (!text || !session) return;
+      const imageToSend = pendingChatImageDataUrl;
+      if (!text && !imageToSend) return;
 
       const wasInputFocused = document.activeElement === msgInput;
       clearComposerInput();
+      setPendingChatImage("");
       sendBtn.disabled = true;
+      chatImgBtn.disabled = true;
+      const prevBtnText = sendBtn.textContent;
+      if (imageToSend) {
+        sendBtn.textContent = "আপলোড...";
+      }
 
       try {
-        await postMessage(text);
+        let imageMeta = null;
+        if (imageToSend) {
+          imageMeta = await uploadImageToTelegramBot(
+            imageToSend,
+            `Chat Image\nFrom: ${session.username} (${session.userId})\nNode: ${session.nodeKey}${text ? `\nCaption: ${text}` : ""}`,
+            `${session.nodeKey}_${Date.now()}.jpg`
+          );
+        }
+
+        await postMessage(text, imageMeta);
         clearComposerInput();
         await silentSyncMessages(true);
       } catch {
         msgInput.value = text;
-        alert("মেসেজ পাঠানো যায়নি।");
+        if (imageToSend) setPendingChatImage(imageToSend);
+        alert("মেসেজ বা ছবি পাঠানো যায়নি।");
       } finally {
         sendBtn.disabled = false;
+        chatImgBtn.disabled = false;
+        sendBtn.textContent = prevBtnText;
         if (wasInputFocused) {
           msgInput.focus({ preventScroll: true });
         } else {
@@ -1377,7 +1771,7 @@
 
     actionEditBtn.addEventListener("click", () => {
       if (!selectedMessage || isCurrentUserBlocked) return;
-      editMsgTextarea.value = selectedMessage.text;
+      editMsgTextarea.value = selectedMessage.text || "";
       actionOverlay.classList.remove("active");
       editModalOverlay.classList.add("active");
       editMsgTextarea.focus();
