@@ -335,8 +335,8 @@
     .bubble-img-wrap {
       width: 100%;
       max-width: 240px;
-      min-width: 160px;
-      min-height: 120px;
+      min-width: 165px;
+      min-height: 130px;
       border-radius: 13px;
       overflow: hidden;
       background: rgba(15, 23, 42, 0.08);
@@ -344,6 +344,7 @@
       align-items: center;
       justify-content: center;
       margin-bottom: 5px;
+      position: relative;
     }
 
     .bubble.user .bubble-img-wrap {
@@ -356,6 +357,61 @@
       object-fit: cover;
       display: block;
       cursor: zoom-in;
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    /* আপলোড চলাকালীন হালকা ইমেজ ও মাঝখানে গোল প্রগ্রেস */
+    .bubble-img-wrap.uploading .bubble-img {
+      opacity: 0.42;
+      filter: blur(1px) brightness(0.88);
+      cursor: default;
+    }
+
+    .upload-progress-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.22);
+      z-index: 2;
+    }
+
+    .round-spinner {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3.5px solid rgba(255, 255, 255, 0.32);
+      border-top-color: #ffffff;
+      animation: roundSpin 0.8s linear infinite;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .upload-progress-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .upload-failed-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(220, 38, 38, 0.88);
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    @keyframes roundSpin {
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     .bubble-img-loading {
@@ -879,6 +935,7 @@
     let isCurrentUserBlocked = false;
 
     const renderedMessages = new Map();
+    const pendingUploadingItems = new Map();
     const resolvedTelegramUrls = new Map();
 
     function createUserId() {
@@ -989,7 +1046,6 @@
       }
     }
 
-    // প্রোফাইল ফটো সেন্টার-ক্রপ করে ৩৬০x৩৬০ JPEG DataURL তৈরি
     function cropCenterSquareDataUrl(file, outputSize = 360) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1017,7 +1073,6 @@
       });
     }
 
-    // চ্যাটে পাঠানোর ইমেজ মূল রেশিও ঠিক রেখে অপ্টিমাইজ করে DataURL তৈরি
     function prepareChatImageDataUrl(file, maxDimension = 1080) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1083,7 +1138,6 @@
       return fallbackUrl || "";
     }
 
-    // টেলিগ্রাম বটে ছবি আপলোড করে file_id ও ডাউনলোড URL রিটার্ন করে
     async function uploadImageToTelegramBot(dataUrl, captionText, filename) {
       const blob = dataUrlToBlob(dataUrl);
       const formData = new FormData();
@@ -1201,14 +1255,13 @@
     }
 
     function openActionMenu(msg, bubbleEl) {
-      if (isCurrentUserBlocked) return;
+      if (isCurrentUserBlocked || msg._uploading) return;
       selectedMessage = msg;
       document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
       if (bubbleEl) bubbleEl.classList.add("selected");
 
       const hasImage = Boolean(msg.imageFileId || msg.imageUrl);
       actionPreview.textContent = msg.text || (hasImage ? "ছবি" : "মেসেজ");
-      // শুধু ইমেজ মেসেজ হলে এডিট বাটন হাইড থাকবে (ক্যাপশন থাকলে বা টেক্সট মেসেজ হলে এডিট করা যাবে)
       actionEditBtn.style.display = (!hasImage || Boolean(msg.text)) ? "block" : "none";
       actionOverlay.classList.add("active");
     }
@@ -1225,7 +1278,7 @@
       let triggered = false;
 
       const startPress = (clientX, clientY) => {
-        if (isCurrentUserBlocked) return;
+        if (isCurrentUserBlocked || msg._uploading) return;
         triggered = false;
         startX = clientX;
         startY = clientY;
@@ -1279,17 +1332,50 @@
     }
 
     function renderBubbleImage(imgWrap, msg) {
-      const sig = `${msg.imageFileId || ""}|${msg.imageUrl || ""}|${msg._localPreview || ""}`;
+      const isUploading = Boolean(msg._uploading);
+      const isFailed = Boolean(msg._uploadFailed);
+      const sig = `${msg.imageFileId || ""}|${msg.imageUrl || ""}|${msg._localPreview || ""}|${isUploading}|${isFailed}`;
       if (imgWrap.dataset.imgSig === sig) return;
       imgWrap.dataset.imgSig = sig;
 
+      imgWrap.classList.toggle("uploading", isUploading || isFailed);
+
       if (msg._localPreview) {
-        imgWrap.innerHTML = `<img class="bubble-img" src="${msg._localPreview}" alt="Image" />`;
-        const imgEl = imgWrap.querySelector("img");
-        imgEl.addEventListener("click", (e) => {
-          e.stopPropagation();
-          openImageViewer(msg._localPreview);
-        });
+        let overlayHtml = "";
+        if (isUploading) {
+          overlayHtml = `
+            <div class="upload-progress-overlay">
+              <div class="round-spinner"></div>
+              <div class="upload-progress-label">আপলোড হচ্ছে...</div>
+            </div>
+          `;
+        } else if (isFailed) {
+          overlayHtml = `
+            <div class="upload-progress-overlay">
+              <div class="upload-failed-badge" title="বাতিল করতে ক্লিক করুন">ব্যর্থ • সরান</div>
+            </div>
+          `;
+        }
+
+        imgWrap.innerHTML = `<img class="bubble-img" src="${msg._localPreview}" alt="Image" />${overlayHtml}`;
+        const imgEl = imgWrap.querySelector(".bubble-img");
+        if (!isUploading && !isFailed) {
+          imgEl.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openImageViewer(msg._localPreview);
+          });
+        }
+        const failedBadge = imgWrap.querySelector(".upload-failed-badge");
+        if (failedBadge) {
+          failedBadge.addEventListener("click", (e) => {
+            e.stopPropagation();
+            pendingUploadingItems.delete(msg.id);
+            const bubbleEl = renderedMessages.get(msg.id);
+            if (bubbleEl) bubbleEl.remove();
+            renderedMessages.delete(msg.id);
+            ensureEmptyHintIfNeeded();
+          });
+        }
         return;
       }
 
@@ -1354,8 +1440,14 @@
         el.appendChild(timeEl);
       }
 
-      const clockText = msg.time || formatClock(msg.timestamp || Date.now());
-      timeEl.textContent = msg.edited ? `${clockText} • সম্পাদিত` : clockText;
+      if (msg._uploading) {
+        timeEl.textContent = "আপলোড হচ্ছে...";
+      } else if (msg._uploadFailed) {
+        timeEl.textContent = "আপলোড ব্যর্থ";
+      } else {
+        const clockText = msg.time || formatClock(msg.timestamp || Date.now());
+        timeEl.textContent = msg.edited ? `${clockText} • সম্পাদিত` : clockText;
+      }
     }
 
     function createBubbleElement(msg) {
@@ -1381,6 +1473,51 @@
         messagesBox.appendChild(hint);
       } else if (hasBubble && hint) {
         hint.remove();
+      }
+    }
+
+    function upsertLocalUploadingBubble(tempId, text, localPreviewUrl, timestamp) {
+      const item = {
+        id: tempId,
+        sender: "user",
+        text: text || "",
+        time: formatClock(timestamp),
+        timestamp,
+        _localPreview: localPreviewUrl,
+        _uploading: true,
+        _uploadFailed: false
+      };
+      pendingUploadingItems.set(tempId, item);
+
+      let el = renderedMessages.get(tempId);
+      if (!el) {
+        el = createBubbleElement(item);
+        messagesBox.appendChild(el);
+        renderedMessages.set(tempId, el);
+      } else {
+        updateBubbleContent(el, item);
+      }
+      ensureEmptyHintIfNeeded();
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+    }
+
+    function markLocalUploadingFailed(tempId) {
+      const item = pendingUploadingItems.get(tempId);
+      if (!item) return;
+      item._uploading = false;
+      item._uploadFailed = true;
+      const el = renderedMessages.get(tempId);
+      if (el) {
+        updateBubbleContent(el, item);
+      }
+    }
+
+    function removeLocalUploadingBubble(tempId) {
+      pendingUploadingItems.delete(tempId);
+      const el = renderedMessages.get(tempId);
+      if (el) {
+        el.remove();
+        renderedMessages.delete(tempId);
       }
     }
 
@@ -1446,6 +1583,34 @@
           }
         }
 
+        // সার্ভার থেকে আসা মেসেজগুলো আপলোডিং টেম্প বাবলের জায়গায় বসিয়ে দেওয়া
+        for (const [tempId, pendingItem] of [...pendingUploadingItems.entries()]) {
+          if (pendingItem._uploading) {
+            visibleMessages.push(pendingItem);
+            visibleIds.add(tempId);
+          } else {
+            const matchedServerMsg = visibleMessages.find(
+              (sm) =>
+                !pendingUploadingItems.has(sm.id) &&
+                sm.sender === "user" &&
+                (sm.imageFileId || sm.imageUrl) &&
+                Math.abs((sm.timestamp || 0) - (pendingItem.timestamp || 0)) < 25000
+            );
+            if (matchedServerMsg) {
+              if (pendingItem._localPreview && (matchedServerMsg.imageFileId || matchedServerMsg.imageUrl)) {
+                const key = matchedServerMsg.imageFileId || matchedServerMsg.imageUrl;
+                if (!resolvedTelegramUrls.has(key)) {
+                  resolvedTelegramUrls.set(key, pendingItem._localPreview);
+                }
+              }
+              removeLocalUploadingBubble(tempId);
+            } else {
+              visibleMessages.push(pendingItem);
+              visibleIds.add(tempId);
+            }
+          }
+        }
+
         visibleMessages.sort((a, b) => a.timestamp - b.timestamp);
 
         const nearBottom =
@@ -1473,9 +1638,11 @@
               prevData.text !== m.text ||
               prevData.imageFileId !== m.imageFileId ||
               prevData.imageUrl !== m.imageUrl ||
+              Boolean(prevData._uploading) !== Boolean(m._uploading) ||
+              Boolean(prevData._uploadFailed) !== Boolean(m._uploadFailed) ||
               Boolean(prevData.edited) !== Boolean(m.edited)
             ) {
-              const merged = { ...m, _localPreview: prevData?._localPreview || "" };
+              const merged = { ...m, _localPreview: m._localPreview || prevData?._localPreview || "" };
               updateBubbleContent(prevEl, merged);
               changed = true;
             }
@@ -1494,9 +1661,9 @@
       }
     }
 
-    async function postMessage(text, imageMeta = null) {
+    async function postMessage(text, imageMeta = null, customTs = null) {
       if (!session || isCurrentUserBlocked) return;
-      const now = Date.now();
+      const now = customTs || Date.now();
       const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
 
       const payload = {
@@ -1538,6 +1705,7 @@
       applyBlockUiState(Boolean(data.blocked));
 
       renderedMessages.clear();
+      pendingUploadingItems.clear();
       messagesBox.innerHTML = `<div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>`;
 
       silentSyncMessages(true);
@@ -1665,7 +1833,6 @@
       showOnboarding(session);
     });
 
-    // চ্যাটে ইমেজ সিলেক্ট ও প্রিভিউ
     chatImgBtn.addEventListener("click", () => {
       if (isCurrentUserBlocked) return;
       chatImgInput.value = "";
@@ -1710,34 +1877,45 @@
       const wasInputFocused = document.activeElement === msgInput;
       clearComposerInput();
       setPendingChatImage("");
-      sendBtn.disabled = true;
-      chatImgBtn.disabled = true;
-      const prevBtnText = sendBtn.textContent;
-      if (imageToSend) {
-        sendBtn.textContent = "আপলোড...";
+
+      if (wasInputFocused) {
+        msgInput.focus({ preventScroll: true });
       }
 
-      try {
-        let imageMeta = null;
-        if (imageToSend) {
-          imageMeta = await uploadImageToTelegramBot(
-            imageToSend,
-            `Chat Image\nFrom: ${session.username} (${session.userId})\nNode: ${session.nodeKey}${text ? `\nCaption: ${text}` : ""}`,
-            `${session.nodeKey}_${Date.now()}.jpg`
-          );
-        }
+      if (imageToSend) {
+        const tempId = "temp_img_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
+        const msgTs = Date.now();
+        upsertLocalUploadingBubble(tempId, text, imageToSend, msgTs);
 
-        await postMessage(text, imageMeta);
+        uploadImageToTelegramBot(
+          imageToSend,
+          `Chat Image\nFrom: ${session.username} (${session.userId})\nNode: ${session.nodeKey}${text ? `\nCaption: ${text}` : ""}`,
+          `${session.nodeKey}_${msgTs}.jpg`
+        )
+          .then(async (imageMeta) => {
+            if (imageMeta && (imageMeta.fileId || imageMeta.fileUrl)) {
+              const key = imageMeta.fileId || imageMeta.fileUrl;
+              resolvedTelegramUrls.set(key, imageToSend);
+            }
+            await postMessage(text, imageMeta, msgTs);
+            await silentSyncMessages(true);
+          })
+          .catch(() => {
+            markLocalUploadingFailed(tempId);
+          });
+        return;
+      }
+
+      sendBtn.disabled = true;
+      try {
+        await postMessage(text, null, Date.now());
         clearComposerInput();
         await silentSyncMessages(true);
       } catch {
         msgInput.value = text;
-        if (imageToSend) setPendingChatImage(imageToSend);
-        alert("মেসেজ বা ছবি পাঠানো যায়নি।");
+        alert("মেসেজ পাঠানো যায়নি।");
       } finally {
         sendBtn.disabled = false;
-        chatImgBtn.disabled = false;
-        sendBtn.textContent = prevBtnText;
         if (wasInputFocused) {
           msgInput.focus({ preventScroll: true });
         } else {
