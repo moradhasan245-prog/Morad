@@ -360,10 +360,10 @@
       transition: opacity 0.25s ease, filter 0.25s ease;
     }
 
-    /* আপলোড চলাকালীন হালকা ইমেজ ও মাঝখানে গোল প্রগ্রেস */
+    /* আপলোড বা রিপ্লেস চলাকালীন হালকা ইমেজ ও মাঝখানে গোল প্রগ্রেস */
     .bubble-img-wrap.uploading .bubble-img {
-      opacity: 0.42;
-      filter: blur(1px) brightness(0.88);
+      opacity: 0.4;
+      filter: blur(1px) brightness(0.86);
       cursor: default;
     }
 
@@ -377,6 +377,7 @@
       gap: 6px;
       background: rgba(15, 23, 42, 0.22);
       z-index: 2;
+      pointer-events: none;
     }
 
     .round-spinner {
@@ -393,7 +394,7 @@
       font-size: 11px;
       font-weight: 700;
       color: #ffffff;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.58);
       padding: 2px 8px;
       border-radius: 999px;
     }
@@ -406,6 +407,7 @@
       padding: 4px 10px;
       border-radius: 999px;
       cursor: pointer;
+      pointer-events: auto;
     }
 
     @keyframes roundSpin {
@@ -667,6 +669,12 @@
       text-align: left;
     }
 
+    .sheet-btn.replace {
+      color: #be123c;
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+
     .sheet-btn.delete {
       color: #dc2626;
       background: #fef2f2;
@@ -838,6 +846,7 @@
           </svg>
         </button>
         <input type="file" id="chatImgInput" accept="image/*" style="display:none;" />
+        <input type="file" id="replaceImgInput" accept="image/*" style="display:none;" />
         <input id="msgInput" class="composer-input" type="text" placeholder="মেসেজ লিখুন..." autocomplete="off" />
         <button id="sendBtn" class="send-btn" type="submit" tabindex="-1">পাঠান</button>
       </form>
@@ -848,6 +857,7 @@
   <div id="actionOverlay" class="overlay">
     <div class="sheet">
       <div id="actionPreview" class="sheet-title">মেসেজ</div>
+      <button id="actionReplaceBtn" class="sheet-btn replace">রিপ্লেস করুন</button>
       <button id="actionEditBtn" class="sheet-btn">এডিট করুন</button>
       <button id="actionDeleteBtn" class="sheet-btn delete">ডিলিট করুন</button>
       <button id="actionCancelBtn" class="sheet-btn cancel">বাতিল</button>
@@ -907,11 +917,13 @@
     const composer = document.getElementById("composer");
     const chatImgBtn = document.getElementById("chatImgBtn");
     const chatImgInput = document.getElementById("chatImgInput");
+    const replaceImgInput = document.getElementById("replaceImgInput");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
 
     const actionOverlay = document.getElementById("actionOverlay");
     const actionPreview = document.getElementById("actionPreview");
+    const actionReplaceBtn = document.getElementById("actionReplaceBtn");
     const actionEditBtn = document.getElementById("actionEditBtn");
     const actionDeleteBtn = document.getElementById("actionDeleteBtn");
     const actionCancelBtn = document.getElementById("actionCancelBtn");
@@ -929,6 +941,7 @@
     let bgTimer = null;
     let isFetching = false;
     let selectedMessage = null;
+    let messageToReplace = null;
     let pendingAvatarDataUrl = "";
     let pendingAvatarChanged = false;
     let pendingChatImageDataUrl = "";
@@ -936,6 +949,7 @@
 
     const renderedMessages = new Map();
     const pendingUploadingItems = new Map();
+    const replacingMessageIds = new Set();
     const resolvedTelegramUrls = new Map();
 
     function createUserId() {
@@ -1184,17 +1198,51 @@
       } catch {}
     }
 
-    async function markDeletedByUserOnServer(msgId) {
-      if (!session || !msgId) return;
-      const patchUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msgId)}.json`;
-      await fetch(patchUrl, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          deletedByUser: true,
-          deletedAt: Date.now()
-        })
-      });
+    async function deleteMessageOnServer(msg) {
+      if (!session || !msg || !msg.id) return;
+      const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msg.id)}.json`;
+      const hasImage = Boolean(msg.imageFileId || msg.imageUrl);
+      const hasText = Boolean((msg.text || "").trim());
+
+      if (hasImage && !hasText) {
+        // শুধু ইমেজ মেসেজ হলে সার্ভার থেকে পুরো নোড মুছে ফেলা বা deletedByUser মার্ক করা
+        const delRes = await fetch(msgUrl, { method: "DELETE" });
+        if (!delRes.ok) {
+          await fetch(msgUrl, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              deletedByUser: true,
+              imageFileId: "",
+              imageUrl: "",
+              type: "text",
+              deletedAt: Date.now()
+            })
+          });
+        }
+      } else if (hasImage && hasText) {
+        // ইমেজ + টেক্সট থাকলে শুধু ইমেজ সরিয়ে টেক্সট রাখা
+        await fetch(msgUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageFileId: "",
+            imageUrl: "",
+            type: "text",
+            edited: true,
+            editedAt: Date.now()
+          })
+        });
+      } else {
+        await fetch(msgUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            deletedByUser: true,
+            deletedAt: Date.now()
+          })
+        });
+      }
     }
 
     async function findExactMatchingUser(username, phone) {
@@ -1260,15 +1308,18 @@
       document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
       if (bubbleEl) bubbleEl.classList.add("selected");
 
-      const hasImage = Boolean(msg.imageFileId || msg.imageUrl);
+      const hasImage = Boolean(msg.imageFileId || msg.imageUrl || msg._localPreview);
       actionPreview.textContent = msg.text || (hasImage ? "ছবি" : "মেসেজ");
+      actionReplaceBtn.style.display = hasImage ? "block" : "none";
       actionEditBtn.style.display = (!hasImage || Boolean(msg.text)) ? "block" : "none";
       actionOverlay.classList.add("active");
     }
 
-    function closeActionMenu() {
+    function closeActionMenu(clearSelection = true) {
       actionOverlay.classList.remove("active");
-      document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
+      if (clearSelection) {
+        document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
+      }
     }
 
     function attachLongPress(el, msg) {
@@ -1278,14 +1329,15 @@
       let triggered = false;
 
       const startPress = (clientX, clientY) => {
-        if (isCurrentUserBlocked || msg._uploading) return;
+        const currentMsg = el._msgData || msg;
+        if (isCurrentUserBlocked || !currentMsg || currentMsg._uploading) return;
         triggered = false;
         startX = clientX;
         startY = clientY;
         clearTimeout(pressTimer);
         pressTimer = setTimeout(() => {
           triggered = true;
-          openActionMenu(msg, el);
+          openActionMenu(currentMsg, el);
         }, 480);
       };
 
@@ -1323,7 +1375,10 @@
 
       el.addEventListener("contextmenu", (e) => {
         e.preventDefault();
-        openActionMenu(msg, el);
+        const currentMsg = el._msgData || msg;
+        if (currentMsg && !currentMsg._uploading) {
+          openActionMenu(currentMsg, el);
+        }
       });
 
       el.addEventListener("click", () => {
@@ -1370,6 +1425,7 @@
           failedBadge.addEventListener("click", (e) => {
             e.stopPropagation();
             pendingUploadingItems.delete(msg.id);
+            replacingMessageIds.delete(msg.id);
             const bubbleEl = renderedMessages.get(msg.id);
             if (bubbleEl) bubbleEl.remove();
             renderedMessages.delete(msg.id);
@@ -1571,43 +1627,58 @@
 
         if (data && typeof data === "object") {
           for (const [id, item] of Object.entries(data)) {
-            if (
-              item &&
-              typeof item.timestamp === "number" &&
-              item.timestamp >= cutoff &&
-              !hiddenIds.has(id)
-            ) {
-              visibleMessages.push({ id, ...item });
-              visibleIds.add(id);
+            if (!item || typeof item.timestamp !== "number" || item.timestamp < cutoff || hiddenIds.has(id)) {
+              continue;
             }
+            if (item.deletedByUser === true && !item.text && !item.imageFileId && !item.imageUrl) {
+              continue;
+            }
+
+            // কোনো মেসেজের ইমেজ রিপ্লেস হওয়ার সময় লোকাল প্রগ্রেস অবস্থা বজায় রাখা
+            if (replacingMessageIds.has(id)) {
+              const existingEl = renderedMessages.get(id);
+              const existingData = existingEl?._msgData;
+              if (existingData && existingData._uploading) {
+                visibleMessages.push({
+                  ...item,
+                  id,
+                  _localPreview: existingData._localPreview,
+                  _uploading: true,
+                  _uploadFailed: false
+                });
+                visibleIds.add(id);
+                continue;
+              }
+            }
+
+            visibleMessages.push({ id, ...item });
+            visibleIds.add(id);
           }
         }
 
-        // সার্ভার থেকে আসা মেসেজগুলো আপলোডিং টেম্প বাবলের জায়গায় বসিয়ে দেওয়া
+        // শুধু যেসব লোকাল আপলোড এখনো সার্ভারের মেসেজে আসেনি সেগুলো দেখানো
         for (const [tempId, pendingItem] of [...pendingUploadingItems.entries()]) {
-          if (pendingItem._uploading) {
+          const matchedServerMsg = visibleMessages.find(
+            (sm) =>
+              !pendingUploadingItems.has(sm.id) &&
+              sm.sender === "user" &&
+              (sm.imageFileId || sm.imageUrl) &&
+              Math.abs((sm.timestamp || 0) - (pendingItem.timestamp || 0)) < 120000
+          );
+
+          if (matchedServerMsg) {
+            if (pendingItem._localPreview && (matchedServerMsg.imageFileId || matchedServerMsg.imageUrl)) {
+              const key = matchedServerMsg.imageFileId || matchedServerMsg.imageUrl;
+              if (!resolvedTelegramUrls.has(key)) {
+                resolvedTelegramUrls.set(key, pendingItem._localPreview);
+              }
+            }
+            if (!pendingItem._uploading) {
+              removeLocalUploadingBubble(tempId);
+            }
+          } else if (pendingItem._uploading || pendingItem._uploadFailed) {
             visibleMessages.push(pendingItem);
             visibleIds.add(tempId);
-          } else {
-            const matchedServerMsg = visibleMessages.find(
-              (sm) =>
-                !pendingUploadingItems.has(sm.id) &&
-                sm.sender === "user" &&
-                (sm.imageFileId || sm.imageUrl) &&
-                Math.abs((sm.timestamp || 0) - (pendingItem.timestamp || 0)) < 25000
-            );
-            if (matchedServerMsg) {
-              if (pendingItem._localPreview && (matchedServerMsg.imageFileId || matchedServerMsg.imageUrl)) {
-                const key = matchedServerMsg.imageFileId || matchedServerMsg.imageUrl;
-                if (!resolvedTelegramUrls.has(key)) {
-                  resolvedTelegramUrls.set(key, pendingItem._localPreview);
-                }
-              }
-              removeLocalUploadingBubble(tempId);
-            } else {
-              visibleMessages.push(pendingItem);
-              visibleIds.add(tempId);
-            }
           }
         }
 
@@ -1638,11 +1709,15 @@
               prevData.text !== m.text ||
               prevData.imageFileId !== m.imageFileId ||
               prevData.imageUrl !== m.imageUrl ||
+              prevData._localPreview !== m._localPreview ||
               Boolean(prevData._uploading) !== Boolean(m._uploading) ||
               Boolean(prevData._uploadFailed) !== Boolean(m._uploadFailed) ||
               Boolean(prevData.edited) !== Boolean(m.edited)
             ) {
-              const merged = { ...m, _localPreview: m._localPreview || prevData?._localPreview || "" };
+              const merged = {
+                ...m,
+                _localPreview: m._localPreview !== undefined ? m._localPreview : (prevData?._localPreview || "")
+              };
               updateBubbleContent(prevEl, merged);
               changed = true;
             }
@@ -1662,7 +1737,7 @@
     }
 
     async function postMessage(text, imageMeta = null, customTs = null) {
-      if (!session || isCurrentUserBlocked) return;
+      if (!session || isCurrentUserBlocked) return null;
       const now = customTs || Date.now();
       const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
 
@@ -1687,12 +1762,15 @@
       });
 
       if (!res.ok) throw new Error("Send failed");
+      const created = await res.json().catch(() => null);
 
       fetch(`${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ lastActive: now })
       }).catch(() => {});
+
+      return created && created.name ? created.name : null;
     }
 
     function showChat(data) {
@@ -1706,6 +1784,7 @@
 
       renderedMessages.clear();
       pendingUploadingItems.clear();
+      replacingMessageIds.clear();
       messagesBox.innerHTML = `<div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>`;
 
       silentSyncMessages(true);
@@ -1855,6 +1934,97 @@
       setPendingChatImage("");
     });
 
+    // ইমেজ রিপ্লেস করার জন্য গ্যালারি ওপেন
+    actionReplaceBtn.addEventListener("click", () => {
+      if (!selectedMessage || isCurrentUserBlocked) return;
+      messageToReplace = { ...selectedMessage };
+      closeActionMenu(false);
+      replaceImgInput.value = "";
+      replaceImgInput.click();
+    });
+
+    replaceImgInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      const targetMsg = messageToReplace;
+      messageToReplace = null;
+
+      document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
+      selectedMessage = null;
+
+      if (!file || !targetMsg || !session || isCurrentUserBlocked) return;
+
+      try {
+        const newImageDataUrl = await prepareChatImageDataUrl(file, 1080);
+        const msgId = targetMsg.id;
+        const bubbleEl = renderedMessages.get(msgId);
+        const prevData = bubbleEl?._msgData || targetMsg;
+
+        replacingMessageIds.add(msgId);
+        const uploadingStateMsg = {
+          ...prevData,
+          _localPreview: newImageDataUrl,
+          _uploading: true,
+          _uploadFailed: false
+        };
+        if (bubbleEl) {
+          updateBubbleContent(bubbleEl, uploadingStateMsg);
+        }
+
+        const captionText = prevData.text || "";
+        const tgResult = await uploadImageToTelegramBot(
+          newImageDataUrl,
+          `Replaced Chat Image\nFrom: ${session.username} (${session.userId})\nNode: ${session.nodeKey}${captionText ? `\nCaption: ${captionText}` : ""}`,
+          `${session.nodeKey}_replaced_${Date.now()}.jpg`
+        );
+
+        const patchUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msgId)}.json`;
+        const patchRes = await fetch(patchUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "image",
+            imageFileId: tgResult.fileId,
+            imageUrl: tgResult.fileUrl,
+            edited: true,
+            editedAt: Date.now()
+          })
+        });
+
+        if (!patchRes.ok) throw new Error("Replace patch failed");
+
+        const newKey = tgResult.fileId || tgResult.fileUrl;
+        if (newKey) {
+          resolvedTelegramUrls.set(newKey, newImageDataUrl);
+        }
+
+        replacingMessageIds.delete(msgId);
+        const finalizedMsg = {
+          ...prevData,
+          imageFileId: tgResult.fileId,
+          imageUrl: tgResult.fileUrl,
+          _localPreview: newImageDataUrl,
+          _uploading: false,
+          _uploadFailed: false,
+          edited: true
+        };
+        if (bubbleEl) {
+          updateBubbleContent(bubbleEl, finalizedMsg);
+        }
+        await silentSyncMessages(false);
+      } catch {
+        replacingMessageIds.delete(targetMsg.id);
+        const bubbleEl = renderedMessages.get(targetMsg.id);
+        if (bubbleEl && bubbleEl._msgData) {
+          updateBubbleContent(bubbleEl, {
+            ...bubbleEl._msgData,
+            _uploading: false,
+            _uploadFailed: true
+          });
+        }
+        alert("ছবি রিপ্লেস করা যায়নি, আবার চেষ্টা করুন।");
+      }
+    });
+
     function clearComposerInput() {
       msgInput.value = "";
       msgInput.textContent = "";
@@ -1897,7 +2067,30 @@
               const key = imageMeta.fileId || imageMeta.fileUrl;
               resolvedTelegramUrls.set(key, imageToSend);
             }
-            await postMessage(text, imageMeta, msgTs);
+            const createdId = await postMessage(text, imageMeta, msgTs);
+            pendingUploadingItems.delete(tempId);
+
+            const tempEl = renderedMessages.get(tempId);
+            if (createdId && tempEl) {
+              const realItem = {
+                id: createdId,
+                sender: "user",
+                text: text || "",
+                time: formatClock(msgTs),
+                timestamp: msgTs,
+                imageFileId: imageMeta.fileId || "",
+                imageUrl: imageMeta.fileUrl || "",
+                _localPreview: imageToSend,
+                _uploading: false,
+                _uploadFailed: false
+              };
+              tempEl.dataset.msgId = createdId;
+              renderedMessages.delete(tempId);
+              renderedMessages.set(createdId, tempEl);
+              updateBubbleContent(tempEl, realItem);
+            } else {
+              removeLocalUploadingBubble(tempId);
+            }
             await silentSyncMessages(true);
           })
           .catch(() => {
@@ -1925,26 +2118,45 @@
     });
 
     // Long-press মেনু ইভেন্ট
-    actionCancelBtn.addEventListener("click", closeActionMenu);
+    actionCancelBtn.addEventListener("click", () => closeActionMenu(true));
     actionOverlay.addEventListener("click", (e) => {
-      if (e.target === actionOverlay) closeActionMenu();
+      if (e.target === actionOverlay) closeActionMenu(true);
     });
 
     actionDeleteBtn.addEventListener("click", async () => {
       if (!selectedMessage || isCurrentUserBlocked) return;
-      const targetId = selectedMessage.id;
+      const targetMsg = { ...selectedMessage };
+      const targetId = targetMsg.id;
 
-      hideMessageForCurrentUser(targetId);
-      markDeletedByUserOnServer(targetId).catch(() => {});
-
-      const el = renderedMessages.get(targetId);
-      if (el) {
-        el.remove();
-        renderedMessages.delete(targetId);
-      }
-      ensureEmptyHintIfNeeded();
-      closeActionMenu();
+      closeActionMenu(true);
       selectedMessage = null;
+
+      const hasImage = Boolean(targetMsg.imageFileId || targetMsg.imageUrl || targetMsg._localPreview);
+      const hasText = Boolean((targetMsg.text || "").trim());
+
+      if (hasImage && hasText) {
+        const el = renderedMessages.get(targetId);
+        if (el) {
+          updateBubbleContent(el, {
+            ...targetMsg,
+            imageFileId: "",
+            imageUrl: "",
+            _localPreview: "",
+            type: "text",
+            edited: true
+          });
+        }
+      } else {
+        hideMessageForCurrentUser(targetId);
+        const el = renderedMessages.get(targetId);
+        if (el) {
+          el.remove();
+          renderedMessages.delete(targetId);
+        }
+        ensureEmptyHintIfNeeded();
+      }
+
+      deleteMessageOnServer(targetMsg).catch(() => {});
     });
 
     actionEditBtn.addEventListener("click", () => {
