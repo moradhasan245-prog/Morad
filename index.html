@@ -56,6 +56,23 @@
       }
     }
 
+    /* Network Status Banner */
+    .net-banner {
+      display: none;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: center;
+      background: #fee2e2;
+      color: #991b1b;
+      border-bottom: 1px solid #fecaca;
+      z-index: 5;
+    }
+
+    .net-banner.active {
+      display: block;
+    }
+
     /* Onboarding Screen */
     .onboarding {
       flex: 1;
@@ -360,7 +377,6 @@
       transition: opacity 0.25s ease, filter 0.25s ease;
     }
 
-    /* আপলোড বা রিপ্লেস চলাকালীন হালকা ইমেজ ও মাঝখানে গোল প্রগ্রেস */
     .bubble-img-wrap.uploading .bubble-img {
       opacity: 0.4;
       filter: blur(1px) brightness(0.86);
@@ -774,6 +790,8 @@
 </head>
 <body>
   <div class="app-shell">
+    <div id="netBanner" class="net-banner">ইন্টারনেট সংযোগ বন্ধ — সংযোগ চালু হলে আপডেট হবে</div>
+
     <!-- প্রথমবার ঢোকার বা নতুন অ্যাকাউন্ট তৈরির ফর্ম -->
     <div id="onboarding" class="onboarding">
       <div class="onboarding-head">
@@ -890,7 +908,9 @@
 
     const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
     const SESSION_KEY = "mh_live_chat_session_v5";
+    const PRESENCE_INTERVAL_MS = 5000;
 
+    const netBanner = document.getElementById("netBanner");
     const onboarding = document.getElementById("onboarding");
     const chatView = document.getElementById("chatView");
     const avatarPicker = document.getElementById("avatarPicker");
@@ -939,18 +959,119 @@
 
     let session = null;
     let bgTimer = null;
+    let presenceTimer = null;
     let isFetching = false;
+    let isUpdatingPresence = false;
     let selectedMessage = null;
     let messageToReplace = null;
     let pendingAvatarDataUrl = "";
     let pendingAvatarChanged = false;
     let pendingChatImageDataUrl = "";
     let isCurrentUserBlocked = false;
+    let hasNetworkConnection = navigator.onLine;
+    let lastSentOnlineState = null;
 
     const renderedMessages = new Map();
     const pendingUploadingItems = new Map();
     const replacingMessageIds = new Set();
     const resolvedTelegramUrls = new Map();
+
+    function updateNetworkBanner(online) {
+      hasNetworkConnection = Boolean(online);
+      if (!hasNetworkConnection) {
+        netBanner.textContent = "ইন্টারনেট সংযোগ বন্ধ — সংযোগ চালু হলে আপডেট হবে";
+        netBanner.classList.add("active");
+      } else {
+        netBanner.classList.remove("active");
+      }
+    }
+
+    async function verifyRealInternetConnection() {
+      if (!navigator.onLine) {
+        updateNetworkBanner(false);
+        return false;
+      }
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch(`${DB_BASE}.json?shallow=true&_t=${Date.now()}`, {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        const ok = res.ok;
+        updateNetworkBanner(ok);
+        return ok;
+      } catch {
+        updateNetworkBanner(false);
+        return false;
+      }
+    }
+
+    async function pushUserPresence(isOnlineNow, useBeacon = false) {
+      if (!session || !session.nodeKey || isUpdatingPresence) return;
+
+      const effectiveOnline = Boolean(isOnlineNow && hasNetworkConnection && !document.hidden);
+      const now = Date.now();
+      const userUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`;
+
+      const payload = {
+        isOnline: effectiveOnline,
+        lastActive: now,
+        onlineUpdatedAt: now
+      };
+
+      if (useBeacon && navigator.sendBeacon) {
+        try {
+          const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+          const sent = navigator.sendBeacon(userUrl, blob);
+          if (sent) {
+            lastSentOnlineState = effectiveOnline;
+            return;
+          }
+        } catch {}
+      }
+
+      isUpdatingPresence = true;
+      try {
+        const res = await fetch(userUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          keepalive: Boolean(useBeacon)
+        });
+        if (res.ok) {
+          lastSentOnlineState = effectiveOnline;
+        }
+      } catch {
+        updateNetworkBanner(false);
+      } finally {
+        isUpdatingPresence = false;
+      }
+    }
+
+    function startPresenceLoop() {
+      clearInterval(presenceTimer);
+      pushUserPresence(true, false);
+      presenceTimer = setInterval(async () => {
+        if (!session) return;
+        const netOk = await verifyRealInternetConnection();
+        if (netOk && !document.hidden) {
+          await pushUserPresence(true, false);
+        } else if (!netOk) {
+          lastSentOnlineState = false;
+        }
+      }, PRESENCE_INTERVAL_MS);
+    }
+
+    function stopPresenceLoop(markOffline = true) {
+      clearInterval(presenceTimer);
+      presenceTimer = null;
+      if (markOffline && session) {
+        pushUserPresence(false, true);
+      }
+    }
 
     function createUserId() {
       return "mh_" + Math.random().toString(36).substring(2, 8);
@@ -1153,6 +1274,9 @@
     }
 
     async function uploadImageToTelegramBot(dataUrl, captionText, filename) {
+      if (!hasNetworkConnection) {
+        throw new Error("No internet");
+      }
       const blob = dataUrlToBlob(dataUrl);
       const formData = new FormData();
       formData.append("chat_id", TG_CHAT_ID);
@@ -1205,7 +1329,6 @@
       const hasText = Boolean((msg.text || "").trim());
 
       if (hasImage && !hasText) {
-        // শুধু ইমেজ মেসেজ হলে সার্ভার থেকে পুরো নোড মুছে ফেলা বা deletedByUser মার্ক করা
         const delRes = await fetch(msgUrl, { method: "DELETE" });
         if (!delRes.ok) {
           await fetch(msgUrl, {
@@ -1221,7 +1344,6 @@
           });
         }
       } else if (hasImage && hasText) {
-        // ইমেজ + টেক্সট থাকলে শুধু ইমেজ সরিয়ে টেক্সট রাখা
         await fetch(msgUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -1279,11 +1401,14 @@
 
     async function syncProfile(data) {
       const url = `${DB_BASE}/${encodeURIComponent(data.nodeKey)}.json`;
+      const now = Date.now();
       const payload = {
         Phone: data.phone || "",
         User_ID: data.userId,
         Username: data.username,
-        lastActive: Date.now()
+        isOnline: true,
+        lastActive: now,
+        onlineUpdatedAt: now
       };
       if (data.photoFileId) {
         payload.Profile_Photo_FileId = data.photoFileId;
@@ -1295,11 +1420,12 @@
         payload.Profile_Photo_UpdatedAt = data.photoUpdatedAt;
       }
 
-      await fetch(url, {
+      const res = await fetch(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
+      if (!res.ok) throw new Error("Profile sync failed");
     }
 
     function openActionMenu(msg, bubbleEl) {
@@ -1583,11 +1709,13 @@
         const userUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`;
         const res = await fetch(userUrl, { cache: "no-store" });
         if (!res.ok) return true;
+        updateNetworkBanner(true);
 
         const record = await res.json();
         if (!record || record === null || record.deletedByAdmin === true || record.isDeleted === true) {
           const oldUserId = session.userId;
           session = null;
+          stopPresenceLoop(false);
           clearLocalAccountData(oldUserId);
           closeActionMenu();
           editModalOverlay.classList.remove("active");
@@ -1603,12 +1731,18 @@
         }
         return true;
       } catch {
+        updateNetworkBanner(false);
         return true;
       }
     }
 
     async function silentSyncMessages(forceScrollBottom = false) {
       if (!session || isFetching) return;
+      if (!navigator.onLine) {
+        updateNetworkBanner(false);
+        return;
+      }
+
       isFetching = true;
 
       try {
@@ -1618,6 +1752,7 @@
         const url = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) return;
+        updateNetworkBanner(true);
 
         const data = await res.json();
         const cutoff = Date.now() - TEN_DAYS_MS;
@@ -1634,7 +1769,6 @@
               continue;
             }
 
-            // কোনো মেসেজের ইমেজ রিপ্লেস হওয়ার সময় লোকাল প্রগ্রেস অবস্থা বজায় রাখা
             if (replacingMessageIds.has(id)) {
               const existingEl = renderedMessages.get(id);
               const existingData = existingEl?._msgData;
@@ -1656,7 +1790,6 @@
           }
         }
 
-        // শুধু যেসব লোকাল আপলোড এখনো সার্ভারের মেসেজে আসেনি সেগুলো দেখানো
         for (const [tempId, pendingItem] of [...pendingUploadingItems.entries()]) {
           const matchedServerMsg = visibleMessages.find(
             (sm) =>
@@ -1730,7 +1863,7 @@
           messagesBox.scrollTop = messagesBox.scrollHeight;
         }
       } catch {
-        // সাইলেন্ট ব্যাকগ্রাউন্ড সিঙ্ক
+        updateNetworkBanner(false);
       } finally {
         isFetching = false;
       }
@@ -1738,6 +1871,9 @@
 
     async function postMessage(text, imageMeta = null, customTs = null) {
       if (!session || isCurrentUserBlocked) return null;
+      const netOk = await verifyRealInternetConnection();
+      if (!netOk) throw new Error("No internet");
+
       const now = customTs || Date.now();
       const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
 
@@ -1767,7 +1903,11 @@
       fetch(`${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lastActive: now })
+        body: JSON.stringify({
+          isOnline: true,
+          lastActive: now,
+          onlineUpdatedAt: now
+        })
       }).catch(() => {});
 
       return created && created.name ? created.name : null;
@@ -1787,6 +1927,8 @@
       replacingMessageIds.clear();
       messagesBox.innerHTML = `<div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>`;
 
+      verifyRealInternetConnection();
+      startPresenceLoop();
       silentSyncMessages(true);
       clearInterval(bgTimer);
       bgTimer = setInterval(() => silentSyncMessages(false), 2000);
@@ -1794,6 +1936,7 @@
 
     function showOnboarding(existing = null) {
       clearInterval(bgTimer);
+      stopPresenceLoop(true);
       chatView.style.display = "none";
       onboarding.style.display = "flex";
       errorMsg.textContent = "";
@@ -1829,6 +1972,12 @@
       if (!username) {
         errorMsg.textContent = "নাম লেখা বাধ্যতামূলক।";
         nameInput.focus();
+        return;
+      }
+
+      const netOk = await verifyRealInternetConnection();
+      if (!netOk) {
+        errorMsg.textContent = "ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।";
         return;
       }
 
@@ -1914,6 +2063,10 @@
 
     chatImgBtn.addEventListener("click", () => {
       if (isCurrentUserBlocked) return;
+      if (!hasNetworkConnection) {
+        alert("ইন্টারনেট সংযোগ নেই।");
+        return;
+      }
       chatImgInput.value = "";
       chatImgInput.click();
     });
@@ -1934,7 +2087,6 @@
       setPendingChatImage("");
     });
 
-    // ইমেজ রিপ্লেস করার জন্য গ্যালারি ওপেন
     actionReplaceBtn.addEventListener("click", () => {
       if (!selectedMessage || isCurrentUserBlocked) return;
       messageToReplace = { ...selectedMessage };
@@ -2021,7 +2173,7 @@
             _uploadFailed: true
           });
         }
-        alert("ছবি রিপ্লেস করা যায়নি, আবার চেষ্টা করুন।");
+        alert("ছবি রিপ্লেস করা যায়নি বা ইন্টারনেট সংযোগ নেই।");
       }
     });
 
@@ -2043,6 +2195,12 @@
       const text = msgInput.value.trim();
       const imageToSend = pendingChatImageDataUrl;
       if (!text && !imageToSend) return;
+
+      const netOk = await verifyRealInternetConnection();
+      if (!netOk) {
+        alert("ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।");
+        return;
+      }
 
       const wasInputFocused = document.activeElement === msgInput;
       clearComposerInput();
@@ -2106,7 +2264,7 @@
         await silentSyncMessages(true);
       } catch {
         msgInput.value = text;
-        alert("মেসেজ পাঠানো যায়নি।");
+        alert("মেসেজ পাঠানো যায়নি বা ইন্টারনেট সংযোগ নেই।");
       } finally {
         sendBtn.disabled = false;
         if (wasInputFocused) {
@@ -2117,7 +2275,6 @@
       }
     });
 
-    // Long-press মেনু ইভেন্ট
     actionCancelBtn.addEventListener("click", () => closeActionMenu(true));
     actionOverlay.addEventListener("click", (e) => {
       if (e.target === actionOverlay) closeActionMenu(true);
@@ -2213,15 +2370,48 @@
         document.querySelectorAll(".bubble.selected").forEach((b) => b.classList.remove("selected"));
         selectedMessage = null;
       } catch {
-        alert("মেসেজ এডিট করা যায়নি।");
+        alert("মেসেজ এডিট করা যায়নি বা ইন্টারনেট সংযোগ নেই।");
       } finally {
         editSaveBtn.disabled = false;
       }
     });
 
+    window.addEventListener("online", async () => {
+      const ok = await verifyRealInternetConnection();
+      if (ok && session) {
+        await pushUserPresence(true, false);
+        await silentSyncMessages(false);
+      }
+    });
+
+    window.addEventListener("offline", () => {
+      updateNetworkBanner(false);
+      lastSentOnlineState = false;
+    });
+
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && session) {
-        silentSyncMessages(false);
+      if (!session) return;
+      if (document.hidden) {
+        pushUserPresence(false, true);
+      } else {
+        verifyRealInternetConnection().then((ok) => {
+          if (ok) {
+            pushUserPresence(true, false);
+            silentSyncMessages(false);
+          }
+        });
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (session) {
+        pushUserPresence(false, true);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (session) {
+        pushUserPresence(false, true);
       }
     });
 
@@ -2229,6 +2419,7 @@
     if (initial?.username && initial?.userId && initial?.nodeKey) {
       showChat(initial);
     } else {
+      verifyRealInternetConnection();
       showOnboarding(initial);
     }
   </script>
