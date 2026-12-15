@@ -566,6 +566,20 @@
       } catch {}
     }
 
+    // ইউজার ডিলিট করলে সার্ভারে মেসেজ নোড না মুছে শুধু deletedByUser: true মার্ক করে
+    async function markDeletedByUserOnServer(msgId) {
+      if (!session || !msgId) return;
+      const patchUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msgId)}.json`;
+      await fetch(patchUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          deletedByUser: true,
+          deletedAt: Date.now()
+        })
+      });
+    }
+
     async function findExactMatchingUser(username, phone) {
       try {
         const res = await fetch(`${DB_BASE}.json`, { cache: "no-store" });
@@ -806,7 +820,8 @@
         sender: "user",
         text,
         time: formatClock(now),
-        timestamp: now
+        timestamp: now,
+        deletedByUser: false
       };
 
       const res = await fetch(msgUrl, {
@@ -938,10 +953,15 @@
       if (e.target === actionOverlay) closeActionMenu();
     });
 
-    actionDeleteBtn.addEventListener("click", () => {
+    actionDeleteBtn.addEventListener("click", async () => {
       if (!selectedMessage) return;
       const targetId = selectedMessage.id;
+
+      // ইউজারের ডিভাইসে হাইড করা
       hideMessageForCurrentUser(targetId);
+
+      // সার্ভারে deletedByUser: true মার্ক করা (সার্ভার বা অ্যাডমিন থেকে ডিলিট হবে না)
+      markDeletedByUserOnServer(targetId).catch(() => {});
 
       const el = renderedMessages.get(targetId);
       if (el) {
