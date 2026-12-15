@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="bn">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Chat</title>
-  <style>
+  <head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>Messenger</title>
+<style>
     :root {
       --primary: #e11d48;
       --primary-deep: #be123c;
@@ -56,6 +56,108 @@
       }
     }
 
+    /* Swipeable Top App Download Notification Banner */
+    .top-dl-notif {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      width: calc(100% - 20px);
+      max-width: 456px;
+      background: linear-gradient(135deg, #ffffff 0%, #fff8f9 100%);
+      border: 1.5px solid #fda4af;
+      border-radius: 18px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 30px rgba(190, 18, 60, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+
+    .top-dl-notif.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .top-dl-notif.dragging {
+      transition: none;
+    }
+
+    .top-dl-notif-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .top-dl-badge-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: #ffe4e6;
+      border: 1px solid #fda4af;
+      color: #be123c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .top-dl-text-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .top-dl-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-dl-sub {
+      font-size: 11px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .top-dl-btn {
+      border: none;
+      border-radius: 12px;
+      background: var(--user-bubble);
+      color: #ffffff;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 5px 14px rgba(225, 29, 72, 0.26);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease;
+    }
+
+    .top-dl-btn:active {
+      transform: scale(0.95);
+    }
+
     /* Network Status Banner */
     .net-banner {
       display: none;
@@ -66,7 +168,7 @@
       background: #fee2e2;
       color: #991b1b;
       border-bottom: 1px solid #fecaca;
-      z-index: 5;
+      z-index: 15;
     }
 
     .net-banner.active {
@@ -76,11 +178,11 @@
     /* Onboarding Screen */
     .onboarding {
       flex: 1;
-      padding: 24px;
+      padding: 22px 24px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       background: linear-gradient(180deg, #fff 0%, #fff8f9 100%);
       overflow-y: auto;
     }
@@ -90,34 +192,33 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .onboarding h2 {
-      font-size: 23px;
+      font-size: 22px;
       font-weight: 700;
       color: var(--primary-deep);
       letter-spacing: -0.3px;
     }
 
     .onboarding p {
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
-    /* Circular Profile Photo Picker */
     .avatar-picker-wrap {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin: 2px 0;
     }
 
     .avatar-circle {
-      width: 92px;
-      height: 92px;
+      width: 88px;
+      height: 88px;
       border-radius: 50%;
       border: 2.5px solid var(--primary);
       background: var(--primary-soft);
@@ -163,7 +264,7 @@
     }
 
     .avatar-badge-hint {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
       font-weight: 500;
     }
@@ -171,21 +272,21 @@
     .field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .field label {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       color: #334155;
     }
 
     .field input {
-      padding: 12px 15px;
-      border-radius: 14px;
+      padding: 11px 14px;
+      border-radius: 13px;
       border: 1.5px solid var(--border);
       background: #fff;
-      font-size: 15px;
+      font-size: 14.5px;
       color: var(--text);
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -196,13 +297,24 @@
       box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.12);
     }
 
+    .field-hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
     .error-msg {
       color: #dc2626;
-      font-size: 13px;
-      min-height: 18px;
+      font-size: 12.5px;
+      min-height: 16px;
+    }
+
+    .onboarding-actions {
+      display: flex;
+      gap: 10px;
     }
 
     .primary-btn {
+      flex: 1;
       padding: 13px 18px;
       border: none;
       border-radius: 14px;
@@ -224,7 +336,359 @@
       cursor: not-allowed;
     }
 
-    /* Chat View */
+    .secondary-cancel-btn {
+      padding: 13px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: #ffffff;
+      color: #475569;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* ================= INBOX LIST VIEW ================= */
+    .inbox-view {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      background: #f8fafc;
+    }
+
+    .inbox-header {
+      background: linear-gradient(135deg, #be123c 0%, #e11d48 58%, #fb7185 100%);
+      color: #ffffff;
+      padding: 14px 16px 16px 16px;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+      box-shadow: 0 6px 20px rgba(190, 18, 60, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 3;
+    }
+
+    .inbox-user-info {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .inbox-self-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .inbox-self-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .inbox-self-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .inbox-self-title {
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inbox-self-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .inbox-search-wrap {
+      padding: 12px 14px 6px 14px;
+      background: #f8fafc;
+    }
+
+    .inbox-search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 6px 8px 6px 13px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .inbox-search-box:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.1);
+    }
+
+    .inbox-search-box input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--text);
+      padding: 4px 0;
+    }
+
+    .search-clear-btn {
+      border: none;
+      background: #f1f5f9;
+      color: #64748b;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 14px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .search-clear-btn.active {
+      display: flex;
+    }
+
+    .search-submit-btn {
+      border: none;
+      background: var(--user-bubble);
+      color: #ffffff;
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(225, 29, 72, 0.2);
+    }
+
+    .search-submit-btn:active {
+      transform: scale(0.96);
+    }
+
+    .inbox-section-label {
+      padding: 6px 16px 4px 16px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .inbox-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 12px 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .user-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .user-card:active {
+      transform: scale(0.985);
+      background: #fff1f2;
+    }
+
+    .user-card.admin-card {
+      border-color: #fecdd3;
+      background: linear-gradient(135deg, #ffffff 0%, #fff8f9 100%);
+    }
+
+    .user-card.blocked-card {
+      opacity: 0.72;
+      background: #f8fafc;
+    }
+
+    .card-avatar-wrap {
+      position: relative;
+      width: 50px;
+      height: 50px;
+      flex-shrink: 0;
+    }
+
+    .card-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid #fecdd3;
+      background: var(--primary-soft);
+      color: var(--primary-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      overflow: hidden;
+    }
+
+    .card-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .status-dot {
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      background: #ef4444;
+    }
+
+    .status-dot.online {
+      background: #22c55e;
+    }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .card-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .admin-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: #ffe4e6;
+      color: #be123c;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .blocked-tag {
+      font-size: 10px;
+      font-weight: 700;
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .unread-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: #e11d48;
+      color: #ffffff;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-time {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .card-id-row {
+      font-size: 11.5px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-status-row {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #e11d48;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-status-row.online {
+      color: #16a34a;
+    }
+
+    .card-preview {
+      font-size: 12.5px;
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    /* ================= CHAT VIEW ================= */
     .chat-view {
       flex: 1;
       display: none;
@@ -236,11 +700,11 @@
     .chat-header {
       background: linear-gradient(135deg, #be123c 0%, #e11d48 55%, #fb7185 100%);
       color: #ffffff;
-      padding: 12px 16px;
+      padding: 11px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       box-shadow: 0 4px 16px rgba(190, 18, 60, 0.16);
       z-index: 2;
     }
@@ -248,14 +712,32 @@
     .header-left {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 9px;
       min-width: 0;
       flex: 1;
     }
 
+    .back-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .back-btn:active {
+      transform: scale(0.94);
+    }
+
     .header-avatar {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.85);
       background: rgba(255, 255, 255, 0.2);
@@ -278,8 +760,13 @@
       object-position: center;
     }
 
+    .header-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
     .header-title {
-      font-size: 16.5px;
+      font-size: 15.5px;
       font-weight: 700;
       letter-spacing: -0.2px;
       white-space: nowrap;
@@ -287,13 +774,28 @@
       text-overflow: ellipsis;
     }
 
+    .header-sub {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .edit-btn {
       background: rgba(255, 255, 255, 0.18);
       color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.35);
-      padding: 7px 13px;
-      border-radius: 11px;
-      font-size: 12.5px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       backdrop-filter: blur(6px);
@@ -303,6 +805,11 @@
 
     .edit-btn:hover {
       background: rgba(255, 255, 255, 0.28);
+    }
+
+    .edit-btn.danger {
+      background: rgba(127, 29, 29, 0.38);
+      border-color: rgba(254, 202, 202, 0.5);
     }
 
     /* Messages Container */
@@ -467,6 +974,12 @@
       border: 1px solid var(--border);
       border-bottom-left-radius: 5px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      cursor: pointer;
+    }
+
+    .bubble.admin.selected {
+      outline: 2.5px solid #fda4af;
+      box-shadow: 0 6px 18px rgba(190, 18, 60, 0.22);
     }
 
     .bubble-time {
@@ -585,7 +1098,7 @@
       background: #fef2f2;
       border-top: 1px solid #fecdd3;
       color: #b91c1c;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       text-align: center;
     }
@@ -641,7 +1154,7 @@
       cursor: not-allowed;
     }
 
-    /* Long-press Action Sheet & Edit Modal */
+    /* Action Sheets & Modals */
     .overlay {
       position: fixed;
       inset: 0;
@@ -696,6 +1209,12 @@
       text-align: left;
     }
 
+    .sheet-btn.save-img {
+      color: #0f766e;
+      background: #f0fdfa;
+      border-color: #99f6e4;
+    }
+
     .sheet-btn.replace {
       color: #be123c;
       background: #fff1f2;
@@ -712,6 +1231,17 @@
       text-align: center;
       background: #ffffff;
       color: var(--muted);
+    }
+
+    .exit-sheet-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .exit-sheet-row .sheet-btn {
+      flex: 1;
+      text-align: center;
     }
 
     .edit-textarea {
@@ -798,122 +1328,341 @@
       object-fit: contain;
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
     }
-  </style>
-</head>
-<body>
-  <div class="app-shell">
-    <div id="netBanner" class="net-banner">ইন্টারনেট সংযোগ বন্ধ — সংযোগ চালু হলে আপডেট হবে</div>
 
-    <!-- প্রথমবার ঢোকার বা নতুন অ্যাকাউন্ট তৈরির ফর্ম -->
-    <div id="onboarding" class="onboarding">
-      <div class="onboarding-head">
-        <h2>চ্যাট শুরু করুন</h2>
-        <p>প্রোফাইল ফটো ও নাম লিখে চ্যাট শুরু করুন। ফোন নাম্বার ঐচ্ছিক।</p>
-      </div>
+    /* Toast Notification */
+    .toast-msg {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 95;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
 
-      <div class="avatar-picker-wrap">
-        <div id="avatarPicker" class="avatar-circle" title="প্রোফাইল ফটো সিলেক্ট করুন">
-          <img id="avatarPreviewImg" alt="Profile Photo" />
-          <div class="avatar-placeholder">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-              <circle cx="12" cy="13" r="4"></circle>
-            </svg>
-            <span>ফটো দিন</span>
-          </div>
-        </div>
-        <div id="avatarHint" class="avatar-badge-hint">গোল প্রোফাইলে ক্লিক করে গ্যালারি থেকে ছবি নিন</div>
-        <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" />
-      </div>
+    .toast-msg.active {
+      display: block;
+    }
+</style>
+  </head>
+  <body>
+	<!-- প্রত্যেকবার অ্যাপে ঢোকার সময় উপরের দিকে নোটিফিকেশনের মতো ডাউনলোড ব্যানার (হাত দিয়ে সোয়াইপ করে সরানো যাবে) -->
+	<div id="topDownloadNotif" class="top-dl-notif" role="region" aria-label="App Download Notification">
+	  <div class="top-dl-notif-left">
+		<div class="top-dl-badge-icon">
+		  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+			<polyline points="7 10 12 15 17 10"></polyline>
+			<line x1="12" y1="15" x2="12" y2="3"></line>
+		  </svg>
+		</div>
+		<div class="top-dl-text-wrap">
+		  <div class="top-dl-title">Messenger_1.0.apk ডাউনলোড</div>
+		  <div class="top-dl-sub">হাত দিয়ে সরিয়ে দিন বা ডাউনলোডে চাপুন</div>
+		</div>
+	  </div>
+	  <a
+		id="topDownloadLinkBtn"
+		class="top-dl-btn"
+		href="https://www.dropbox.com/scl/fi/jmdtfk0xemici54a6hfk1/Messenger_1.0.apk?rlkey=txhou2467nx9hrsb2f2lih6wn&st=unhlor0a&dl=1"
+		target="_blank"
+		rel="noopener noreferrer"
+	  >ডাউনলোড</a>
+	</div>
 
-      <div class="field">
-        <label for="nameInput">নাম *</label>
-        <input type="text" id="nameInput" placeholder="আপনার নাম লিখুন" autocomplete="name" />
-      </div>
+	<div class="app-shell">
+	  <div id="netBanner" class="net-banner">ইন্টারনেট সংযোগ বন্ধ — সংযোগ চালু হলে আপডেট হবে</div>
 
-      <div class="field">
-        <label for="phoneInput">ফোন নাম্বার (ঐচ্ছিক)</label>
-        <input type="tel" id="phoneInput" placeholder="ফোন নাম্বার (যদি দিতে চান)" autocomplete="tel" />
-      </div>
+	  <!-- প্রথমবার ঢোকার বা প্রোফাইল এডিট ফর্ম -->
+	  <div id="onboarding" class="onboarding">
+		<div class="onboarding-head">
+		  <h2 id="onboardingTitle">চ্যাট শুরু করুন</h2>
+		  <p>প্রোফাইল ফটো, নাম ও ইউজারনেম দিয়ে অ্যাকাউন্ট শুরু করুন। ফোন নাম্বার ঐচ্ছিক।</p>
+		</div>
 
-      <div id="errorMsg" class="error-msg"></div>
-      <button id="startBtn" class="primary-btn">শুরু করুন</button>
-    </div>
+		<div class="avatar-picker-wrap">
+		  <div id="avatarPicker" class="avatar-circle" title="প্রোফাইল ফটো সিলেক্ট করুন">
+			<img id="avatarPreviewImg" alt="Profile Photo" />
+			<div class="avatar-placeholder">
+			  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+				<circle cx="12" cy="13" r="4"></circle>
+			  </svg>
+			  <span>ফটো দিন</span>
+			</div>
+		  </div>
+		  <div id="avatarHint" class="avatar-badge-hint">গোল প্রোফাইলে ক্লিক করে গ্যালারি থেকে ছবি নিন</div>
+		  <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" />
+		</div>
 
-    <!-- মূল চ্যাট স্ক্রিন -->
-    <div id="chatView" class="chat-view">
-      <header class="chat-header">
-        <div class="header-left">
-          <div id="headerAvatar" class="header-avatar">U</div>
-          <div id="headerName" class="header-title">Chat</div>
-        </div>
-        <button id="editBtn" class="edit-btn">এডিট</button>
-      </header>
+		<div class="field">
+		  <label for="nameInput">নাম *</label>
+		  <input type="text" id="nameInput" placeholder="আপনার পূর্ণ নাম লিখুন" autocomplete="name" />
+		</div>
 
-      <main id="messagesBox" class="messages-box">
-        <div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>
-      </main>
+		<div class="field">
+		  <label for="handleInput">ইউজারনেম *</label>
+		  <input type="text" id="handleInput" placeholder="যেমন: Morad_123 (বড়-ছোট হাতের অক্ষর হুবহু রাখুন)" autocomplete="username" />
+		  <div class="field-hint">সার্চের সময় ইউজারনেমের বড়-ছোট হাতের অক্ষর হুবহু দিতে হবে</div>
+		</div>
 
-      <div id="blockedBanner" class="blocked-banner">
-        আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে। আপনি বর্তমানে মেসেজ পাঠাতে পারবেন না।
-      </div>
+		<div class="field">
+		  <label for="phoneInput">ফোন নাম্বার (ঐচ্ছিক)</label>
+		  <input type="tel" id="phoneInput" placeholder="ফোন নাম্বার (যদি দিতে চান)" autocomplete="tel" />
+		</div>
 
-      <!-- সিলেক্ট করা ইমেজের প্রিভিউ বার -->
-      <div id="attachPreviewBar" class="attach-preview-bar">
-        <div class="attach-preview-left">
-          <img id="attachThumbImg" class="attach-thumb" alt="Selected" />
-          <div id="attachLabel" class="attach-label">ছবি পাঠানোর জন্য প্রস্তুত</div>
-        </div>
-        <button id="attachRemoveBtn" class="attach-remove-btn" type="button" title="বাতিল করুন">×</button>
-      </div>
+		<div id="errorMsg" class="error-msg"></div>
+		<div class="onboarding-actions">
+		  <button id="cancelOnboardingBtn" class="secondary-cancel-btn" type="button">ফিরে যান</button>
+		  <button id="startBtn" class="primary-btn" type="button">শুরু করুন</button>
+		</div>
+	  </div>
 
-      <form id="composer" class="composer">
-        <button id="chatImgBtn" class="img-pick-btn" type="button" title="ছবি পাঠান">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
-          </svg>
-        </button>
-        <input type="file" id="chatImgInput" accept="image/*" style="display:none;" />
-        <input type="file" id="replaceImgInput" accept="image/*" style="display:none;" />
-        <textarea id="msgInput" class="composer-input" rows="1" placeholder="মেসেজ লিখুন..." autocomplete="off"></textarea>
-        <button id="sendBtn" class="send-btn" type="submit" tabindex="-1">পাঠান</button>
-      </form>
-    </div>
-  </div>
+	  <!-- ইনবক্স লিস্ট ভিউ -->
+	  <div id="inboxView" class="inbox-view">
+		<header class="inbox-header">
+		  <div class="inbox-user-info">
+			<div id="inboxSelfAvatar" class="inbox-self-avatar">U</div>
+			<div class="inbox-self-meta">
+			  <div id="inboxSelfName" class="inbox-self-title">Inbox</div>
+			  <div id="inboxSelfHandle" class="inbox-self-sub">@username</div>
+			</div>
+		  </div>
+		  <button id="inboxProfileEditBtn" class="edit-btn" type="button">প্রোফাইল এডিট</button>
+		</header>
 
-  <!-- Long-press অ্যাকশন মেনু -->
-  <div id="actionOverlay" class="overlay">
-    <div class="sheet">
-      <div id="actionPreview" class="sheet-title">মেসেজ</div>
-      <button id="actionReplaceBtn" class="sheet-btn replace">রিপ্লেস করুন</button>
-      <button id="actionEditBtn" class="sheet-btn">এডিট করুন</button>
-      <button id="actionDeleteBtn" class="sheet-btn delete">ডিলিট করুন</button>
-      <button id="actionCancelBtn" class="sheet-btn cancel">বাতিল</button>
-    </div>
-  </div>
+		<div class="inbox-search-wrap">
+		  <form id="inboxSearchForm" class="inbox-search-box">
+			<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+			  <circle cx="11" cy="11" r="8"></circle>
+			  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+			</svg>
+			<input type="text" id="inboxSearchInput" placeholder="সঠিক ইউজারনেম লিখে সার্চ করুন বা লিস্টের নাম..." autocomplete="off" />
+			<button id="searchClearBtn" class="search-clear-btn" type="button" title="মুছুন">×</button>
+			<button id="searchSubmitBtn" class="search-submit-btn" type="submit">সার্চ</button>
+		  </form>
+		</div>
 
-  <!-- মেসেজ এডিট ডায়ালগ -->
-  <div id="editModalOverlay" class="overlay center">
-    <div class="sheet">
-      <div class="sheet-title">মেসেজ এডিট করুন</div>
-      <textarea id="editMsgTextarea" class="edit-textarea"></textarea>
-      <div class="modal-actions">
-        <button id="editCancelBtn" class="modal-btn secondary" type="button">বাতিল</button>
-        <button id="editSaveBtn" class="modal-btn save" type="button">সেভ করুন</button>
-      </div>
-    </div>
-  </div>
+		<div class="inbox-section-label">
+		  <span id="inboxListHeading">চ্যাট লিস্ট</span>
+		  <span id="inboxCountBadge"></span>
+		</div>
 
-  <!-- ফুল-স্ক্রিন ইমেজ ভিউয়ার -->
-  <div id="imgViewerOverlay" class="img-viewer-overlay">
-    <button id="imgViewerClose" class="img-viewer-close" type="button">×</button>
-    <img id="imgViewerFull" class="img-viewer-full" alt="Full Image" />
-  </div>
+		<div id="inboxList" class="inbox-list"></div>
+	  </div>
 
-  <script>
-    const DB_BASE = "https://food-list-84d75-default-rtdb.europe-west1.firebasedatabase.app/Chatting/User";
+	  <!-- চ্যাট স্ক্রিন -->
+	  <div id="chatView" class="chat-view">
+		<header class="chat-header">
+		  <div class="header-left">
+			<button id="backToInboxBtn" class="back-btn" type="button" title="ইনবক্সে ফিরে যান">
+			  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+				<polyline points="15 18 9 12 15 6"></polyline>
+			  </svg>
+			</button>
+			<div id="headerAvatar" class="header-avatar">A</div>
+			<div class="header-meta">
+			  <div id="headerName" class="header-title">Admin</div>
+			  <div id="headerSub" class="header-sub">সরাসরি চ্যাট</div>
+			</div>
+		  </div>
+		  <div class="header-actions">
+			<button id="blockPeerBtn" class="edit-btn danger" type="button" style="display:none;">ব্লক</button>
+			<button id="deletePeerChatBtn" class="edit-btn danger" type="button" style="display:none;">ডিলিট</button>
+		  </div>
+		</header>
+
+		<main id="messagesBox" class="messages-box">
+		  <div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>
+		</main>
+
+		<div id="blockedBanner" class="blocked-banner">
+		  আপনি বর্তমানে এই চ্যাটে মেসেজ পাঠাতে পারবেন না।
+		</div>
+
+		<!-- সিলেক্ট করা ইমেজের প্রিভিউ বার -->
+		<div id="attachPreviewBar" class="attach-preview-bar">
+		  <div class="attach-preview-left">
+			<img id="attachThumbImg" class="attach-thumb" alt="Selected" />
+			<div id="attachLabel" class="attach-label">ছবি পাঠানোর জন্য প্রস্তুত</div>
+		  </div>
+		  <button id="attachRemoveBtn" class="attach-remove-btn" type="button" title="বাতিল করুন">×</button>
+		</div>
+
+		<form id="composer" class="composer">
+		  <button id="chatImgBtn" class="img-pick-btn" type="button" title="ছবি পাঠান">
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+			  <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+			  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+			  <polyline points="21 15 16 10 5 21"></polyline>
+			</svg>
+		  </button>
+		  <input type="file" id="chatImgInput" accept="image/*" style="display:none;" />
+		  <input type="file" id="replaceImgInput" accept="image/*" style="display:none;" />
+		  <textarea id="msgInput" class="composer-input" rows="1" placeholder="মেসেজ লিখুন..." autocomplete="off"></textarea>
+		  <button id="sendBtn" class="send-btn" type="submit" tabindex="-1">পাঠান</button>
+		</form>
+	  </div>
+	</div>
+
+	<!-- মেসেজ Long-press অ্যাকশন মেনু -->
+	<div id="actionOverlay" class="overlay">
+	  <div class="sheet">
+		<div id="actionPreview" class="sheet-title">মেসেজ</div>
+		<button id="actionSaveImgBtn" class="sheet-btn save-img" style="display:none;">ছবি সেভ করুন</button>
+		<button id="actionReplaceBtn" class="sheet-btn replace">রিপ্লেস করুন</button>
+		<button id="actionEditBtn" class="sheet-btn">এডিট করুন</button>
+		<button id="actionDeleteBtn" class="sheet-btn delete">ডিলিট করুন</button>
+		<button id="actionCancelBtn" class="sheet-btn cancel">বাতিল</button>
+	  </div>
+	</div>
+
+	<!-- ইউজার কার্ড Long-press অ্যাকশন মেনু (ব্লক / ডিলিট) -->
+	<div id="peerActionOverlay" class="overlay">
+	  <div class="sheet">
+		<div id="peerActionTitle" class="sheet-title">ইউজার অপশন</div>
+		<button id="peerToggleBlockBtn" class="sheet-btn replace">ইউজার ব্লক করুন</button>
+		<button id="peerDeleteConvBtn" class="sheet-btn delete">চ্যাট ডিলিট করুন</button>
+		<button id="peerActionCancelBtn" class="sheet-btn cancel">বাতিল</button>
+	  </div>
+	</div>
+
+	<!-- নিচের দিকে এক্সিট ডায়ালগ -->
+	<div id="exitDialogOverlay" class="overlay">
+	  <div class="sheet">
+		<div class="sheet-title">অ্যাপ থেকে বের হতে চান?</div>
+		<div class="exit-sheet-row">
+		  <button id="exitCancelBtn" class="sheet-btn cancel" type="button">ক্যানসেল</button>
+		  <button id="exitConfirmBtn" class="sheet-btn delete" type="button">এক্সিট</button>
+		</div>
+	  </div>
+	</div>
+
+	<!-- মেসেজ এডিট ডায়ালগ -->
+	<div id="editModalOverlay" class="overlay center">
+	  <div class="sheet">
+		<div class="sheet-title">মেসেজ এডিট করুন</div>
+		<textarea id="editMsgTextarea" class="edit-textarea"></textarea>
+		<div class="modal-actions">
+		  <button id="editCancelBtn" class="modal-btn secondary" type="button">বাতিল</button>
+		  <button id="editSaveBtn" class="modal-btn save" type="button">সেভ করুন</button>
+		</div>
+	  </div>
+	</div>
+
+	<!-- ফুল-স্ক্রিন ইমেজ ভিউয়ার -->
+	<div id="imgViewerOverlay" class="img-viewer-overlay">
+	  <button id="imgViewerClose" class="img-viewer-close" type="button">×</button>
+	  <img id="imgViewerFull" class="img-viewer-full" alt="Full Image" />
+	</div>
+
+	<div id="toastMsg" class="toast-msg"></div>
+
+<script>
+    const APP_DOWNLOAD_URL =
+      "https://www.dropbox.com/scl/fi/jmdtfk0xemici54a6hfk1/Messenger_1.0.apk?rlkey=txhou2467nx9hrsb2f2lih6wn&st=unhlor0a&dl=1";
+
+    const topDownloadNotif = document.getElementById("topDownloadNotif");
+    const topDownloadLinkBtn = document.getElementById("topDownloadLinkBtn");
+
+    function triggerAppDownloadLink(e) {
+      if (e) e.preventDefault();
+      if (window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === "function") {
+        window.AndroidBridge.openExternalUrl(APP_DOWNLOAD_URL);
+        return;
+      }
+      const opened = window.open(APP_DOWNLOAD_URL, "_blank", "noopener,noreferrer");
+      if (!opened) {
+        window.location.href = APP_DOWNLOAD_URL;
+      }
+    }
+
+    topDownloadLinkBtn.addEventListener("click", triggerAppDownloadLink);
+
+    function showTopDownloadNotif() {
+      topDownloadNotif.style.transform = "";
+      topDownloadNotif.style.opacity = "";
+      topDownloadNotif.classList.remove("dragging");
+      requestAnimationFrame(() => {
+        topDownloadNotif.classList.add("show");
+      });
+    }
+
+    function dismissTopDownloadNotif(directionX = 0, directionY = 0) {
+      topDownloadNotif.classList.remove("dragging");
+      if (directionY < -20) {
+        topDownloadNotif.style.transform = "translateX(-50%) translateY(-160%)";
+      } else if (Math.abs(directionX) > 20) {
+        const offX = directionX > 0 ? "135%" : "-235%";
+        topDownloadNotif.style.transform = `translateX(${offX}) translateY(0)`;
+      } else {
+        topDownloadNotif.style.transform = "translateX(-50%) translateY(-150%)";
+      }
+      topDownloadNotif.style.opacity = "0";
+      setTimeout(() => {
+        topDownloadNotif.classList.remove("show");
+      }, 240);
+    }
+
+    // Swipe / drag gesture to dismiss the top notification banner
+    let notifStartX = 0;
+    let notifStartY = 0;
+    let notifDragging = false;
+    let notifDx = 0;
+    let notifDy = 0;
+
+    topDownloadNotif.addEventListener("touchstart", (e) => {
+      if (e.target === topDownloadLinkBtn || topDownloadLinkBtn.contains(e.target)) return;
+      if (e.touches.length !== 1) return;
+      notifStartX = e.touches[0].clientX;
+      notifStartY = e.touches[0].clientY;
+      notifDx = 0;
+      notifDy = 0;
+      notifDragging = true;
+      topDownloadNotif.classList.add("dragging");
+    }, { passive: true });
+
+    topDownloadNotif.addEventListener("touchmove", (e) => {
+      if (!notifDragging || e.touches.length !== 1) return;
+      notifDx = e.touches[0].clientX - notifStartX;
+      notifDy = e.touches[0].clientY - notifStartY;
+      const clampedY = Math.min(20, notifDy);
+      topDownloadNotif.style.transform = `translateX(calc(-50% + ${notifDx}px)) translateY(${clampedY}px)`;
+      const fadeRatio = Math.max(0.25, 1 - Math.max(Math.abs(notifDx) / 170, Math.abs(Math.min(0, notifDy)) / 90));
+      topDownloadNotif.style.opacity = String(fadeRatio);
+    }, { passive: true });
+
+    topDownloadNotif.addEventListener("touchend", () => {
+      if (!notifDragging) return;
+      notifDragging = false;
+      if (Math.abs(notifDx) > 75 || notifDy < -38) {
+        dismissTopDownloadNotif(notifDx, notifDy);
+      } else {
+        topDownloadNotif.classList.remove("dragging");
+        topDownloadNotif.style.transform = "translateX(-50%) translateY(0)";
+        topDownloadNotif.style.opacity = "1";
+      }
+    });
+
+    topDownloadNotif.addEventListener("touchcancel", () => {
+      notifDragging = false;
+      topDownloadNotif.classList.remove("dragging");
+      topDownloadNotif.style.transform = "translateX(-50%) translateY(0)";
+      topDownloadNotif.style.opacity = "1";
+    });
+
+    const DB_ROOT = "https://food-list-84d75-default-rtdb.europe-west1.firebasedatabase.app/Chatting";
+    const DB_BASE = `${DB_ROOT}/User`;
+    const DB_DIRECT = `${DB_ROOT}/DirectChats`;
+    const DB_ADMIN_PROFILE = `${DB_ROOT}/AdminProfile.json`;
+    const DB_ADMIN_LEGACY = `${DB_ROOT}/Admin.json`;
+
     const TG_BOT_TOKEN = "9044616975:AAEsT2JNv8wD-tAH7Fsq32lPOhO4WL-zdk4";
     const TG_CHAT_ID = "8564726412";
     const TG_API_BASE = `https://api.telegram.org/bot${TG_BOT_TOKEN}`;
@@ -921,23 +1670,46 @@
     const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
     const SESSION_KEY = "mh_live_chat_session_v5";
     const PRESENCE_INTERVAL_MS = 5000;
+    const ADMIN_PEER_ID = "__ADMIN__";
 
     const netBanner = document.getElementById("netBanner");
     const onboarding = document.getElementById("onboarding");
+    const onboardingTitle = document.getElementById("onboardingTitle");
+    const inboxView = document.getElementById("inboxView");
     const chatView = document.getElementById("chatView");
+
     const avatarPicker = document.getElementById("avatarPicker");
     const avatarPreviewImg = document.getElementById("avatarPreviewImg");
     const avatarFileInput = document.getElementById("avatarFileInput");
     const avatarHint = document.getElementById("avatarHint");
 
     const nameInput = document.getElementById("nameInput");
+    const handleInput = document.getElementById("handleInput");
     const phoneInput = document.getElementById("phoneInput");
     const errorMsg = document.getElementById("errorMsg");
+    const cancelOnboardingBtn = document.getElementById("cancelOnboardingBtn");
     const startBtn = document.getElementById("startBtn");
 
+    // Inbox DOM
+    const inboxSelfAvatar = document.getElementById("inboxSelfAvatar");
+    const inboxSelfName = document.getElementById("inboxSelfName");
+    const inboxSelfHandle = document.getElementById("inboxSelfHandle");
+    const inboxProfileEditBtn = document.getElementById("inboxProfileEditBtn");
+    const inboxSearchForm = document.getElementById("inboxSearchForm");
+    const inboxSearchInput = document.getElementById("inboxSearchInput");
+    const searchClearBtn = document.getElementById("searchClearBtn");
+    const searchSubmitBtn = document.getElementById("searchSubmitBtn");
+    const inboxListHeading = document.getElementById("inboxListHeading");
+    const inboxCountBadge = document.getElementById("inboxCountBadge");
+    const inboxList = document.getElementById("inboxList");
+
+    // Chat DOM
+    const backToInboxBtn = document.getElementById("backToInboxBtn");
     const headerAvatar = document.getElementById("headerAvatar");
     const headerName = document.getElementById("headerName");
-    const editBtn = document.getElementById("editBtn");
+    const headerSub = document.getElementById("headerSub");
+    const blockPeerBtn = document.getElementById("blockPeerBtn");
+    const deletePeerChatBtn = document.getElementById("deletePeerChatBtn");
     const messagesBox = document.getElementById("messagesBox");
     const blockedBanner = document.getElementById("blockedBanner");
 
@@ -953,12 +1725,24 @@
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
 
+    // Modals
     const actionOverlay = document.getElementById("actionOverlay");
     const actionPreview = document.getElementById("actionPreview");
+    const actionSaveImgBtn = document.getElementById("actionSaveImgBtn");
     const actionReplaceBtn = document.getElementById("actionReplaceBtn");
     const actionEditBtn = document.getElementById("actionEditBtn");
     const actionDeleteBtn = document.getElementById("actionDeleteBtn");
     const actionCancelBtn = document.getElementById("actionCancelBtn");
+
+    const peerActionOverlay = document.getElementById("peerActionOverlay");
+    const peerActionTitle = document.getElementById("peerActionTitle");
+    const peerToggleBlockBtn = document.getElementById("peerToggleBlockBtn");
+    const peerDeleteConvBtn = document.getElementById("peerDeleteConvBtn");
+    const peerActionCancelBtn = document.getElementById("peerActionCancelBtn");
+
+    const exitDialogOverlay = document.getElementById("exitDialogOverlay");
+    const exitCancelBtn = document.getElementById("exitCancelBtn");
+    const exitConfirmBtn = document.getElementById("exitConfirmBtn");
 
     const editModalOverlay = document.getElementById("editModalOverlay");
     const editMsgTextarea = document.getElementById("editMsgTextarea");
@@ -968,20 +1752,47 @@
     const imgViewerOverlay = document.getElementById("imgViewerOverlay");
     const imgViewerClose = document.getElementById("imgViewerClose");
     const imgViewerFull = document.getElementById("imgViewerFull");
+    const toastMsg = document.getElementById("toastMsg");
 
     let session = null;
+    let activePeer = null;
+    let previousScreenBeforeOnboarding = "inbox";
     let bgTimer = null;
+    let inboxTimer = null;
     let presenceTimer = null;
     let isFetching = false;
+    let isFetchingInbox = false;
     let isUpdatingPresence = false;
     let selectedMessage = null;
+    let selectedPeerCard = null;
     let messageToReplace = null;
     let pendingAvatarDataUrl = "";
     let pendingAvatarChanged = false;
     let pendingChatImageDataUrl = "";
-    let isCurrentUserBlocked = false;
+    let isCurrentChatBlocked = false;
     let hasNetworkConnection = navigator.onLine;
     let lastSentOnlineState = null;
+    let lastInboxBackPressAt = 0;
+
+    let submittedSearchQuery = "";
+
+    let cachedAllDirectoryUsers = [];
+    let cachedAdminProfile = {
+      name: "Admin",
+      handle: "admin",
+      phone: "",
+      photoUrl: "",
+      photoFileId: "",
+      isOnline: true,
+      lastActive: 0
+    };
+    let cachedAdminThreadSummary = {
+      lastText: "এডমিনের সাথে সরাসরি কথা বলুন",
+      lastTs: 0,
+      lastTime: "",
+      unreadCount: 0
+    };
+    let cachedDirectThreads = [];
 
     const renderedMessages = new Map();
     const pendingUploadingItems = new Map();
@@ -989,6 +1800,20 @@
     const resolvedTelegramUrls = new Map();
     const ackSentDeliveredIds = new Set();
     const ackSentSeenIds = new Set();
+
+    function showToast(text) {
+      toastMsg.textContent = text;
+      toastMsg.classList.add("active");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        toastMsg.classList.remove("active");
+      }, 2400);
+    }
+
+    function cleanExactHandle(raw) {
+      if (typeof raw !== "string") return "";
+      return raw.trim().replace(/^@+/, "").replace(/[^A-Za-z0-9_.]/g, "");
+    }
 
     function preserveMessageStyle(raw) {
       if (typeof raw !== "string") return "";
@@ -1003,16 +1828,172 @@
 
     msgInput.addEventListener("input", autoResizeComposerInput);
 
+    function getDirectRoomId(userIdA, userIdB) {
+      const pair = [String(userIdA), String(userIdB)].sort();
+      return `${pair[0]}__${pair[1]}`;
+    }
+
+    function getCurrentMessagesEndpoint() {
+      if (!session || !activePeer) return "";
+      if (activePeer.isAdmin) {
+        return `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages`;
+      }
+      const roomId = getDirectRoomId(session.userId, activePeer.userId);
+      return `${DB_DIRECT}/${encodeURIComponent(roomId)}/messages`;
+    }
+
+    function getCacheKey(prefix) {
+      return session ? `mh_cache_${prefix}_${session.userId}` : `mh_cache_${prefix}_guest`;
+    }
+
+    function saveCacheJson(prefix, value) {
+      try {
+        localStorage.setItem(getCacheKey(prefix), JSON.stringify(value));
+      } catch {}
+    }
+
+    function loadCacheJson(prefix, fallback) {
+      try {
+        const raw = localStorage.getItem(getCacheKey(prefix));
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed !== null && parsed !== undefined ? parsed : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function loadCachedStateForCurrentUser() {
+      cachedAdminProfile = {
+        ...cachedAdminProfile,
+        ...loadCacheJson("admin_profile", {})
+      };
+      cachedAllDirectoryUsers = loadCacheJson("directory_users", []);
+      cachedAdminThreadSummary = {
+        ...cachedAdminThreadSummary,
+        ...loadCacheJson("admin_summary", {})
+      };
+      cachedDirectThreads = loadCacheJson("direct_threads", []);
+    }
+
+    function getLocalContactsKey() {
+      return session ? `mh_contacts_list_${session.userId}` : "";
+    }
+
+    function getLocalBlockedKey() {
+      return session ? `mh_blocked_peers_${session.userId}` : "";
+    }
+
+    function getLocalDeletedPeersKey() {
+      return session ? `mh_deleted_peers_${session.userId}` : "";
+    }
+
+    function loadSavedContactsMap() {
+      const key = getLocalContactsKey();
+      if (!key) return {};
+      try {
+        const raw = localStorage.getItem(key);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === "object") ? obj : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function savePeerToContacts(peerObj) {
+      const key = getLocalContactsKey();
+      if (!key || !peerObj || !peerObj.userId || peerObj.isAdmin) return;
+      const map = loadSavedContactsMap();
+      map[peerObj.userId] = {
+        userId: peerObj.userId,
+        nodeKey: peerObj.nodeKey || "",
+        username: peerObj.username || "User",
+        handle: peerObj.handle || "",
+        phone: peerObj.phone || "",
+        photoFileId: peerObj.photoFileId || "",
+        photoUrl: peerObj.photoUrl || "",
+        addedAt: map[peerObj.userId]?.addedAt || Date.now(),
+        updatedAt: Date.now()
+      };
+      try {
+        localStorage.setItem(key, JSON.stringify(map));
+      } catch {}
+    }
+
+    function removePeerFromContacts(peerUserId) {
+      const key = getLocalContactsKey();
+      if (!key || !peerUserId) return;
+      const map = loadSavedContactsMap();
+      delete map[peerUserId];
+      try {
+        localStorage.setItem(key, JSON.stringify(map));
+      } catch {}
+    }
+
+    function getBlockedPeersSet() {
+      const key = getLocalBlockedKey();
+      if (!key) return new Set();
+      try {
+        const raw = localStorage.getItem(key);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function setPeerBlockedLocally(peerUserId, blocked) {
+      const key = getLocalBlockedKey();
+      if (!key || !peerUserId) return;
+      const set = getBlockedPeersSet();
+      if (blocked) {
+        set.add(peerUserId);
+      } else {
+        set.delete(peerUserId);
+      }
+      try {
+        localStorage.setItem(key, JSON.stringify([...set]));
+      } catch {}
+    }
+
+    function getDeletedPeersMap() {
+      const key = getLocalDeletedPeersKey();
+      if (!key) return {};
+      try {
+        const raw = localStorage.getItem(key);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === "object") ? obj : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function markPeerDeletedLocally(peerUserId, deletedTs) {
+      const key = getLocalDeletedPeersKey();
+      if (!key || !peerUserId) return;
+      const map = getDeletedPeersMap();
+      if (deletedTs) {
+        map[peerUserId] = deletedTs;
+      } else {
+        delete map[peerUserId];
+      }
+      try {
+        localStorage.setItem(key, JSON.stringify(map));
+      } catch {}
+    }
+
     function isChatCurrentlyVisible() {
-      if (!session || !session.nodeKey) return false;
+      if (!session || !session.nodeKey || !activePeer) return false;
       if (document.hidden) return false;
       const style = window.getComputedStyle(chatView);
       return style.display !== "none" && style.visibility !== "hidden";
     }
 
-    async function patchAdminMessageReceipt(msgId, patchBody) {
-      if (!session || !session.nodeKey || !msgId || !hasNetworkConnection) return;
-      const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msgId)}.json`;
+    async function patchIncomingMessageReceipt(msgId, patchBody) {
+      if (!session || !activePeer || !msgId || !hasNetworkConnection) return;
+      const base = getCurrentMessagesEndpoint();
+      if (!base) return;
+      const msgUrl = `${base}/${encodeURIComponent(msgId)}.json`;
       try {
         await fetch(msgUrl, {
           method: "PATCH",
@@ -1022,13 +2003,17 @@
       } catch {}
     }
 
-    function ackAdminMessages(messages) {
-      if (!session || !Array.isArray(messages) || !hasNetworkConnection) return;
+    function ackIncomingMessages(messages) {
+      if (!session || !activePeer || !Array.isArray(messages) || !hasNetworkConnection) return;
       const canMarkSeen = isChatCurrentlyVisible();
       const now = Date.now();
 
       for (const m of messages) {
-        if (!m || m.sender !== "admin" || !m.id) continue;
+        if (!m || !m.id) continue;
+        const isIncoming = activePeer.isAdmin
+          ? m.sender === "admin"
+          : (m.senderId && m.senderId !== session.userId);
+        if (!isIncoming) continue;
 
         const alreadyDelivered = Boolean(m.delivered || m.isDelivered || (m.deliveredAt && m.deliveredAt > 0));
         const alreadySeen = Boolean(m.seen || m.isSeen || m.read || (m.seenAt && m.seenAt > 0));
@@ -1037,7 +2022,7 @@
           ackSentDeliveredIds.add(m.id);
           m.delivered = true;
           m.deliveredAt = now;
-          patchAdminMessageReceipt(m.id, {
+          patchIncomingMessageReceipt(m.id, {
             delivered: true,
             deliveredAt: now
           });
@@ -1048,7 +2033,7 @@
           m.delivered = true;
           m.seen = true;
           m.seenAt = now;
-          patchAdminMessageReceipt(m.id, {
+          patchIncomingMessageReceipt(m.id, {
             delivered: true,
             seen: true,
             seenAt: now
@@ -1060,7 +2045,7 @@
     function updateNetworkBanner(online) {
       hasNetworkConnection = Boolean(online);
       if (!hasNetworkConnection) {
-        netBanner.textContent = "ইন্টারনেট সংযোগ বন্ধ — সংযোগ চালু হলে আপডেট হবে";
+        netBanner.textContent = "ইন্টারনেট সংযোগ বন্ধ — সেভকৃত তথ্য দেখাচ্ছে, সংযোগ চালু হলে আপডেট হবে";
         netBanner.classList.add("active");
       } else {
         netBanner.classList.remove("active");
@@ -1173,6 +2158,24 @@
       });
     }
 
+    function formatRelativeActive(lastActive, isOnlineFlag) {
+      const now = Date.now();
+      if (isOnlineFlag && lastActive && (now - lastActive) < 25000) {
+        return { text: "অনলাইন", online: true };
+      }
+      if (!lastActive || lastActive <= 0) {
+        return { text: "অফলাইন", online: false };
+      }
+      const diffSec = Math.max(1, Math.floor((now - lastActive) / 1000));
+      if (diffSec < 60) return { text: "অফলাইন • এইমাত্র", online: false };
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return { text: `অফলাইন • ${diffMin} মিনিট আগে`, online: false };
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return { text: `অফলাইন • ${diffHr} ঘণ্টা আগে`, online: false };
+      const diffDay = Math.floor(diffHr / 24);
+      return { text: `অফলাইন • ${diffDay} দিন আগে`, online: false };
+    }
+
     function loadSession() {
       try {
         const raw = localStorage.getItem(SESSION_KEY);
@@ -1193,6 +2196,13 @@
         localStorage.removeItem(SESSION_KEY);
         if (userId) {
           localStorage.removeItem(`mh_hidden_msgs_${userId}`);
+          localStorage.removeItem(`mh_contacts_list_${userId}`);
+          localStorage.removeItem(`mh_blocked_peers_${userId}`);
+          localStorage.removeItem(`mh_deleted_peers_${userId}`);
+          localStorage.removeItem(`mh_cache_admin_profile_${userId}`);
+          localStorage.removeItem(`mh_cache_directory_users_${userId}`);
+          localStorage.removeItem(`mh_cache_admin_summary_${userId}`);
+          localStorage.removeItem(`mh_cache_direct_threads_${userId}`);
         }
       } catch {}
     }
@@ -1226,12 +2236,12 @@
       }
     }
 
-    function renderHeaderAvatar(username, photoDataOrUrl) {
-      const initial = (username && username.trim().charAt(0)) ? username.trim().charAt(0).toUpperCase() : "U";
+    function renderAvatarIntoElement(el, displayName, photoDataOrUrl) {
+      const initial = (displayName && displayName.trim().charAt(0)) ? displayName.trim().charAt(0).toUpperCase() : "U";
       if (photoDataOrUrl) {
-        headerAvatar.innerHTML = `<img src="${photoDataOrUrl}" alt="Avatar" />`;
+        el.innerHTML = `<img src="${photoDataOrUrl}" alt="Avatar" />`;
       } else {
-        headerAvatar.textContent = initial;
+        el.textContent = initial;
       }
     }
 
@@ -1247,11 +2257,12 @@
       }
     }
 
-    function applyBlockUiState(blocked) {
-      isCurrentUserBlocked = Boolean(blocked);
-      if (isCurrentUserBlocked) {
+    function applyBlockUiState(blocked, reasonText = "") {
+      isCurrentChatBlocked = Boolean(blocked);
+      if (isCurrentChatBlocked) {
         composer.classList.add("hidden");
         attachPreviewBar.classList.remove("active");
+        blockedBanner.textContent = reasonText || "আপনি বর্তমানে এই চ্যাটে মেসেজ পাঠাতে পারবেন না।";
         blockedBanner.classList.add("active");
       } else {
         composer.classList.remove("hidden");
@@ -1354,6 +2365,72 @@
       return fallbackUrl || "";
     }
 
+    async function saveImageToPhoneMemory(msg) {
+      if (!msg) return;
+      const filename = `Messenger_${Date.now()}.jpg`;
+      let finalSrc = msg._localPreview || "";
+
+      if (!finalSrc) {
+        finalSrc = await resolveTelegramImageUrl(msg.imageFileId, msg.imageUrl);
+      }
+      if (!finalSrc) {
+        showToast("ছবি খুঁজে পাওয়া যায়নি");
+        return;
+      }
+
+      try {
+        if (finalSrc.startsWith("data:")) {
+          if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64Image === "function") {
+            window.AndroidBridge.saveBase64Image(finalSrc, filename);
+            showToast("ছবি ফোন মেমোরিতে সেভ করা হয়েছে");
+            return;
+          }
+          const blob = dataUrlToBlob(finalSrc);
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+          showToast("ছবি ডাউনলোড/সেভ শুরু হয়েছে");
+          return;
+        }
+
+        const resp = await fetch(finalSrc);
+        const blob = await resp.blob();
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const b64 = reader.result;
+          if (typeof b64 === "string" && window.AndroidBridge && typeof window.AndroidBridge.saveBase64Image === "function") {
+            window.AndroidBridge.saveBase64Image(b64, filename);
+            showToast("ছবি ফোন মেমোরিতে সেভ করা হয়েছে");
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          showToast("ছবি ফোন মেমোরিতে সেভ হয়েছে");
+        };
+        reader.readAsDataURL(blob);
+      } catch {
+        const a = document.createElement("a");
+        a.href = finalSrc;
+        a.download = filename;
+        a.target = "_blank";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast("ছবি সেভ করা হচ্ছে...");
+      }
+    }
+
     async function uploadImageToTelegramBot(dataUrl, captionText, filename) {
       if (!hasNetworkConnection) {
         throw new Error("No internet");
@@ -1404,8 +2481,9 @@
     }
 
     async function deleteMessageOnServer(msg) {
-      if (!session || !msg || !msg.id) return;
-      const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msg.id)}.json`;
+      if (!session || !activePeer || !msg || !msg.id) return;
+      const base = getCurrentMessagesEndpoint();
+      const msgUrl = `${base}/${encodeURIComponent(msg.id)}.json`;
       const hasImage = Boolean(msg.imageFileId || msg.imageUrl);
       const hasText = Boolean((msg.text || "").trim());
 
@@ -1448,36 +2526,131 @@
       }
     }
 
-    async function findExactMatchingUser(username, phone) {
+    async function syncAdminProfileFromFirebase() {
+      try {
+        const res = await fetch(`${DB_ADMIN_PROFILE}?_t=${Date.now()}`, { cache: "no-store" });
+        let rawProfile = res.ok ? await res.json() : null;
+
+        if (!rawProfile || typeof rawProfile !== "object") {
+          const legRes = await fetch(`${DB_ADMIN_LEGACY}?_t=${Date.now()}`, { cache: "no-store" });
+          if (legRes.ok) {
+            const legData = await legRes.json();
+            if (legData && typeof legData === "object") {
+              rawProfile = legData.profile && typeof legData.profile === "object" ? legData.profile : legData;
+            }
+          }
+        }
+
+        if (rawProfile && typeof rawProfile === "object") {
+          const resolvedName = String(
+            rawProfile.Name ?? rawProfile.name ?? rawProfile.Username ?? rawProfile.username ?? "Admin"
+          ).trim() || "Admin";
+          const resolvedHandle = cleanExactHandle(
+            String(rawProfile.UserHandle ?? rawProfile.handle ?? rawProfile.Username ?? "admin")
+          ) || "admin";
+          const resolvedPhone = String(rawProfile.Phone ?? rawProfile.phone ?? "").trim();
+          const resolvedFileId = String(
+            rawProfile.Profile_Photo_FileId ?? rawProfile.photoFileId ?? ""
+          ).trim();
+          let resolvedPhotoUrl = String(
+            rawProfile.Profile_Photo_Url ?? rawProfile.photoUrl ?? rawProfile.avatar ?? ""
+          ).trim();
+
+          if (resolvedFileId && !resolvedPhotoUrl) {
+            resolvedPhotoUrl = await resolveTelegramImageUrl(resolvedFileId, "");
+          }
+
+          cachedAdminProfile = {
+            name: resolvedName,
+            handle: resolvedHandle,
+            phone: resolvedPhone,
+            photoUrl: resolvedPhotoUrl,
+            photoFileId: resolvedFileId,
+            isOnline: rawProfile.isOnline !== undefined ? Boolean(rawProfile.isOnline) : true,
+            lastActive: Number(rawProfile.lastActive || Date.now())
+          };
+
+          if (session) {
+            saveCacheJson("admin_profile", cachedAdminProfile);
+          }
+
+          if (activePeer && activePeer.isAdmin) {
+            applyAdminHeaderDetails();
+          }
+        }
+      } catch {}
+    }
+
+    function applyAdminHeaderDetails() {
+      const aName = cachedAdminProfile.name || "Admin";
+      headerName.textContent = aName;
+      const phonePart = cachedAdminProfile.phone ? ` • ${cachedAdminProfile.phone}` : "";
+      headerSub.textContent = `@${cachedAdminProfile.handle || "admin"}${phonePart}`;
+      renderAvatarIntoElement(headerAvatar, aName, cachedAdminProfile.photoUrl || "");
+    }
+
+    async function fetchAllDirectoryUsers() {
       try {
         const res = await fetch(`${DB_BASE}.json`, { cache: "no-store" });
-        if (!res.ok) return null;
+        if (!res.ok) return cachedAllDirectoryUsers;
         const allUsers = await res.json();
-        if (!allUsers || typeof allUsers !== "object") return null;
+        if (!allUsers || typeof allUsers !== "object") return cachedAllDirectoryUsers;
 
+        const list = [];
         for (const [key, record] of Object.entries(allUsers)) {
           if (!record || typeof record !== "object") continue;
           if (record.deletedByAdmin === true || record.isDeleted === true) continue;
+          if (!record.User_ID) continue;
 
           const dbName = String(record.Username ?? "").trim();
-          const dbPhone = String(record.Phone ?? "").trim();
+          const rawHandle = String(record.UserHandle ?? "").trim();
+          const exactHandle = rawHandle
+            ? cleanExactHandle(rawHandle)
+            : cleanExactHandle(`${dbName}_${String(record.User_ID).replace("mh_", "")}`);
 
-          if (dbName === username && dbPhone === phone && record.User_ID) {
-            return {
-              userId: String(record.User_ID),
-              nodeKey: key,
-              username: dbName,
-              phone: dbPhone,
-              photoFileId: String(record.Profile_Photo_FileId ?? ""),
-              photoUrl: String(record.Profile_Photo_Url ?? ""),
-              blocked: Boolean(record.blocked === true || record.isBlocked === true)
-            };
-          }
+          list.push({
+            userId: String(record.User_ID),
+            nodeKey: key,
+            username: dbName,
+            handle: exactHandle,
+            phone: String(record.Phone ?? "").trim(),
+            photoFileId: String(record.Profile_Photo_FileId ?? ""),
+            photoUrl: String(record.Profile_Photo_Url ?? ""),
+            blocked: Boolean(record.blocked === true || record.isBlocked === true),
+            isOnline: Boolean(record.isOnline === true),
+            lastActive: Number(record.lastActive || 0),
+            messages: record.messages || null
+          });
         }
-        return null;
+        cachedAllDirectoryUsers = list;
+        if (session) {
+          saveCacheJson("directory_users", list);
+        }
+        return list;
       } catch {
-        return null;
+        return cachedAllDirectoryUsers;
       }
+    }
+
+    async function findExactMatchingUser(username, handle, phone) {
+      const users = await fetchAllDirectoryUsers();
+      for (const u of users) {
+        if (u.username === username && u.handle === handle && u.phone === phone) {
+          return u;
+        }
+      }
+      return null;
+    }
+
+    async function isHandleTakenByAnotherUser(handle, currentUserId) {
+      const users = await fetchAllDirectoryUsers();
+      const targetLower = handle.toLowerCase();
+      for (const u of users) {
+        if (u.handle.toLowerCase() === targetLower && u.userId !== currentUserId) {
+          return true;
+        }
+      }
+      return false;
     }
 
     async function syncProfile(data) {
@@ -1487,6 +2660,7 @@
         Phone: data.phone || "",
         User_ID: data.userId,
         Username: data.username,
+        UserHandle: data.handle,
         isOnline: true,
         lastActive: now,
         onlineUpdatedAt: now
@@ -1509,16 +2683,488 @@
       if (!res.ok) throw new Error("Profile sync failed");
     }
 
-    function openActionMenu(msg, bubbleEl) {
-      if (isCurrentUserBlocked || msg._uploading) return;
-      selectedMessage = msg;
+    async function setBlockStatusForPeer(peerObj, shouldBlock) {
+      if (!session || !peerObj || peerObj.isAdmin) return;
+      setPeerBlockedLocally(peerObj.userId, shouldBlock);
+
+      const roomId = getDirectRoomId(session.userId, peerObj.userId);
+      const roomMetaUrl = `${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`;
+      try {
+        await fetch(roomMetaUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            [`blockedBy_${session.userId}`]: shouldBlock,
+            updatedAt: Date.now()
+          })
+        });
+      } catch {}
+
+      if (activePeer && !activePeer.isAdmin && activePeer.userId === peerObj.userId) {
+        updateDirectChatBlockHeaderAndComposer();
+      }
+      renderInboxList();
+      showToast(shouldBlock ? "ইউজার ব্লক করা হয়েছে" : "ইউজার আনব্লক করা হয়েছে");
+    }
+
+    async function deleteConversationWithPeer(peerObj) {
+      if (!session || !peerObj || peerObj.isAdmin) return;
+      const now = Date.now();
+      markPeerDeletedLocally(peerObj.userId, now);
+      removePeerFromContacts(peerObj.userId);
+
+      const roomId = getDirectRoomId(session.userId, peerObj.userId);
+      const roomMetaUrl = `${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`;
+      try {
+        await fetch(roomMetaUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            [`deletedAt_${session.userId}`]: now
+          })
+        });
+      } catch {}
+
+      if (activePeer && !activePeer.isAdmin && activePeer.userId === peerObj.userId) {
+        showInbox();
+      } else {
+        await refreshInboxData();
+      }
+      showToast("চ্যাট ডিলিট করা হয়েছে");
+    }
+
+    async function updateDirectChatBlockHeaderAndComposer() {
+      if (!session || !activePeer || activePeer.isAdmin) return;
+      const iBlocked = getBlockedPeersSet().has(activePeer.userId);
+      blockPeerBtn.textContent = iBlocked ? "আনব্লক" : "ব্লক";
+
+      let peerBlockedMe = false;
+      try {
+        const roomId = getDirectRoomId(session.userId, activePeer.userId);
+        const res = await fetch(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, { cache: "no-store" });
+        if (res.ok) {
+          const meta = await res.json();
+          if (meta && typeof meta === "object") {
+            if (typeof meta[`blockedBy_${session.userId}`] === "boolean") {
+              setPeerBlockedLocally(activePeer.userId, meta[`blockedBy_${session.userId}`]);
+            }
+            peerBlockedMe = Boolean(meta[`blockedBy_${activePeer.userId}`] === true);
+          }
+        }
+      } catch {}
+
+      const finalIBlocked = getBlockedPeersSet().has(activePeer.userId);
+      blockPeerBtn.textContent = finalIBlocked ? "আনব্লক" : "ব্লক";
+
+      if (finalIBlocked) {
+        applyBlockUiState(true, "আপনি এই ইউজারকে ব্লক করেছেন। মেসেজ পাঠাতে আনব্লক করুন।");
+      } else if (peerBlockedMe) {
+        applyBlockUiState(true, "এই ইউজার আপনাকে ব্লক করেছে। আপনি মেসেজ পাঠাতে পারবেন না।");
+      } else {
+        applyBlockUiState(false);
+      }
+    }
+
+    async function refreshInboxData() {
+      if (!session || isFetchingInbox) return;
+      if (!navigator.onLine) {
+        updateNetworkBanner(false);
+        return;
+      }
+
+      isFetchingInbox = true;
+      try {
+        await syncAdminProfileFromFirebase();
+        const users = await fetchAllDirectoryUsers();
+        const me = users.find((u) => u.userId === session.userId);
+
+        if (!me) {
+          const oldUserId = session.userId;
+          session = null;
+          stopPresenceLoop(false);
+          clearLocalAccountData(oldUserId);
+          showOnboarding(null, false);
+          errorMsg.textContent = "পূর্বের অ্যাকাউন্টটি ডিলিট করা হয়েছে। নতুন করে অ্যাকাউন্ট তৈরি করুন।";
+          return;
+        }
+
+        session.blocked = me.blocked;
+        saveSession(session);
+
+        let latestAdminMsg = null;
+        let adminUnread = 0;
+        if (me.messages && typeof me.messages === "object") {
+          const hiddenIds = getHiddenMessageIds();
+          for (const [id, item] of Object.entries(me.messages)) {
+            if (!item || typeof item.timestamp !== "number" || hiddenIds.has(id)) continue;
+            if (item.deletedByUser === true && !item.text && !item.imageFileId && !item.imageUrl) continue;
+            if (!latestAdminMsg || item.timestamp > latestAdminMsg.timestamp) {
+              latestAdminMsg = item;
+            }
+            if (item.sender === "admin" && !item.seen && !item.isSeen && !item.read) {
+              adminUnread++;
+            }
+          }
+        }
+
+        if (latestAdminMsg) {
+          const prefix = latestAdminMsg.sender === "user" ? "আপনি: " : `${cachedAdminProfile.name || "Admin"}: `;
+          const previewBody = latestAdminMsg.text
+            ? latestAdminMsg.text
+            : ((latestAdminMsg.imageFileId || latestAdminMsg.imageUrl) ? "ছবি পাঠিয়েছেন" : "মেসেজ");
+          cachedAdminThreadSummary = {
+            lastText: prefix + previewBody,
+            lastTs: latestAdminMsg.timestamp,
+            lastTime: latestAdminMsg.time || formatClock(latestAdminMsg.timestamp),
+            unreadCount: adminUnread
+          };
+        } else {
+          cachedAdminThreadSummary = {
+            lastText: "এডমিনের সাথে সরাসরি কথা বলুন",
+            lastTs: 0,
+            lastTime: "",
+            unreadCount: 0
+          };
+        }
+        saveCacheJson("admin_summary", cachedAdminThreadSummary);
+
+        const savedContacts = loadSavedContactsMap();
+        const deletedPeers = getDeletedPeersMap();
+        const threadMap = new Map();
+
+        for (const [uid, c] of Object.entries(savedContacts)) {
+          if (uid === session.userId) continue;
+          const liveUser = users.find((u) => u.userId === uid);
+          threadMap.set(uid, {
+            ...(liveUser || c),
+            lastText: "চ্যাট শুরু করতে ট্যাপ করুন",
+            lastTs: c.updatedAt || c.addedAt || 0,
+            lastTime: "",
+            unreadCount: 0
+          });
+        }
+
+        try {
+          const dirRes = await fetch(`${DB_DIRECT}.json`, { cache: "no-store" });
+          if (dirRes.ok) {
+            const allRooms = await dirRes.json();
+            if (allRooms && typeof allRooms === "object") {
+              for (const [roomId, roomData] of Object.entries(allRooms)) {
+                if (!roomData || typeof roomData !== "object") continue;
+                const parts = roomId.split("__");
+                if (parts.length !== 2) continue;
+                if (parts[0] !== session.userId && parts[1] !== session.userId) continue;
+
+                const peerId = parts[0] === session.userId ? parts[1] : parts[0];
+                const peerDirectoryObj = users.find((u) => u.userId === peerId);
+                if (!peerDirectoryObj) continue;
+
+                const deletedCutoff = Number(
+                  deletedPeers[peerId] ||
+                  (roomData.meta && roomData.meta[`deletedAt_${session.userId}`]) ||
+                  0
+                );
+
+                let lastMsg = null;
+                let peerUnread = 0;
+                if (roomData.messages && typeof roomData.messages === "object") {
+                  for (const m of Object.values(roomData.messages)) {
+                    if (!m || typeof m.timestamp !== "number") continue;
+                    if (m.timestamp <= deletedCutoff) continue;
+                    if (m.deletedByUser === true && !m.text && !m.imageFileId && !m.imageUrl) continue;
+                    if (!lastMsg || m.timestamp > lastMsg.timestamp) {
+                      lastMsg = m;
+                    }
+                    if (m.senderId && m.senderId !== session.userId && !m.seen && !m.isSeen && !m.read) {
+                      peerUnread++;
+                    }
+                  }
+                }
+
+                if (lastMsg) {
+                  if (deletedCutoff > 0 && lastMsg.timestamp > deletedCutoff) {
+                    markPeerDeletedLocally(peerId, 0);
+                    savePeerToContacts(peerDirectoryObj);
+                  }
+                  const isMine = lastMsg.senderId === session.userId;
+                  const body = lastMsg.text
+                    ? lastMsg.text
+                    : ((lastMsg.imageFileId || lastMsg.imageUrl) ? "ছবি পাঠিয়েছেন" : "মেসেজ");
+                  threadMap.set(peerId, {
+                    ...peerDirectoryObj,
+                    lastText: (isMine ? "আপনি: " : "") + body,
+                    lastTs: lastMsg.timestamp,
+                    lastTime: lastMsg.time || formatClock(lastMsg.timestamp),
+                    unreadCount: peerUnread
+                  });
+                } else if (threadMap.has(peerId)) {
+                  const prevEntry = threadMap.get(peerId);
+                  threadMap.set(peerId, {
+                    ...peerDirectoryObj,
+                    lastText: prevEntry.lastText,
+                    lastTs: prevEntry.lastTs,
+                    lastTime: prevEntry.lastTime,
+                    unreadCount: peerUnread
+                  });
+                }
+              }
+            }
+          }
+        } catch {}
+
+        cachedDirectThreads = [...threadMap.values()].sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
+        saveCacheJson("direct_threads", cachedDirectThreads);
+        renderInboxList();
+      } finally {
+        isFetchingInbox = false;
+      }
+    }
+
+    function renderInboxList() {
+      if (!session) return;
+      const query = submittedSearchQuery.trim();
+      const qExactHandle = cleanExactHandle(query);
+      const qLower = query.toLowerCase();
+      const blockedSet = getBlockedPeersSet();
+
+      inboxList.innerHTML = "";
+
+      const adminDisplayName = cachedAdminProfile.name || "Admin";
+      const adminCardData = {
+        isAdmin: true,
+        userId: ADMIN_PEER_ID,
+        username: adminDisplayName,
+        handle: cachedAdminProfile.handle || "admin",
+        phone: cachedAdminProfile.phone || "",
+        photoUrl: cachedAdminProfile.photoUrl || "",
+        isOnline: cachedAdminProfile.isOnline !== false,
+        lastActive: cachedAdminProfile.lastActive || Date.now(),
+        lastText: cachedAdminThreadSummary.lastText,
+        lastTs: cachedAdminThreadSummary.lastTs,
+        lastTime: cachedAdminThreadSummary.lastTime,
+        unreadCount: cachedAdminThreadSummary.unreadCount || 0
+      };
+
+      if (!query) {
+        inboxListHeading.textContent = "চ্যাট লিস্ট";
+        inboxCountBadge.textContent = `${cachedDirectThreads.length + 1} টি চ্যাট`;
+        inboxList.appendChild(createUserCardElement(adminCardData, false));
+
+        for (const item of cachedDirectThreads) {
+          inboxList.appendChild(createUserCardElement(item, blockedSet.has(item.userId)));
+        }
+        return;
+      }
+
+      const existingThreadById = new Map(cachedDirectThreads.map((t) => [t.userId, t]));
+      const matchedListItems = [];
+      const matchedExactHandleUsers = [];
+      const addedUserIds = new Set();
+
+      if (adminDisplayName.toLowerCase().includes(qLower) || "admin".includes(qLower) || "এডমিন".includes(qLower)) {
+        matchedListItems.push(adminCardData);
+        addedUserIds.add(ADMIN_PEER_ID);
+      }
+
+      for (const thread of cachedDirectThreads) {
+        const nameMatch = (thread.username || "").toLowerCase().includes(qLower);
+        if (nameMatch && !addedUserIds.has(thread.userId)) {
+          matchedListItems.push(thread);
+          addedUserIds.add(thread.userId);
+        }
+      }
+
+      if (qExactHandle.length > 0) {
+        for (const dirUser of cachedAllDirectoryUsers) {
+          if (dirUser.userId === session.userId) continue;
+          if (addedUserIds.has(dirUser.userId)) continue;
+
+          if (dirUser.handle && dirUser.handle === qExactHandle) {
+            const existing = existingThreadById.get(dirUser.userId);
+            matchedExactHandleUsers.push({
+              ...dirUser,
+              lastText: existing ? existing.lastText : "ইউজারনেম হুবহু মিলেছে • চ্যাট করতে ক্লিক করুন",
+              lastTs: existing ? existing.lastTs : 0,
+              lastTime: existing ? existing.lastTime : "",
+              unreadCount: existing ? (existing.unreadCount || 0) : 0
+            });
+            addedUserIds.add(dirUser.userId);
+          }
+        }
+      }
+
+      const finalResults = [...matchedListItems, ...matchedExactHandleUsers];
+      inboxListHeading.textContent = "সার্চ ফলাফল";
+      inboxCountBadge.textContent = `${finalResults.length} টি পাওয়া গেছে`;
+
+      if (finalResults.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-hint";
+        empty.textContent = `"${query}" নামে হুবহু ইউজারনেম বা লিস্টের কোনো অ্যাকাউন্ট পাওয়া যায়নি।`;
+        inboxList.appendChild(empty);
+        return;
+      }
+
+      for (const item of finalResults) {
+        if (item.isAdmin) {
+          inboxList.appendChild(createUserCardElement(item, false));
+        } else {
+          inboxList.appendChild(createUserCardElement(item, blockedSet.has(item.userId)));
+        }
+      }
+    }
+
+    function createUserCardElement(item, isBlockedByMe) {
+      const card = document.createElement("div");
+      card.className = `user-card ${item.isAdmin ? "admin-card" : ""} ${isBlockedByMe ? "blocked-card" : ""}`;
+
+      const avatarWrap = document.createElement("div");
+      avatarWrap.className = "card-avatar-wrap";
+
+      const avatarDiv = document.createElement("div");
+      avatarDiv.className = "card-avatar";
+      renderAvatarIntoElement(avatarDiv, item.username, item.photoUrl || item.photoDataUrl || "");
+      avatarWrap.appendChild(avatarDiv);
+
+      const dot = document.createElement("span");
+      const statusInfo = item.isAdmin
+        ? { text: "সাপোর্ট ও অ্যাডমিন ইনবক্স", online: true }
+        : formatRelativeActive(item.lastActive, item.isOnline);
+      dot.className = `status-dot ${statusInfo.online ? "online" : ""}`;
+      avatarWrap.appendChild(dot);
+
+      const body = document.createElement("div");
+      body.className = "card-body";
+
+      const topRow = document.createElement("div");
+      topRow.className = "card-top-row";
+
+      const nameWrap = document.createElement("div");
+      nameWrap.className = "card-name-wrap";
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "card-name";
+      nameSpan.textContent = item.username || "User";
+      nameWrap.appendChild(nameSpan);
+
+      if (item.isAdmin) {
+        const badge = document.createElement("span");
+        badge.className = "admin-badge";
+        badge.textContent = "ADMIN";
+        nameWrap.appendChild(badge);
+      } else if (isBlockedByMe) {
+        const bTag = document.createElement("span");
+        bTag.className = "blocked-tag";
+        bTag.textContent = "ব্লকড";
+        nameWrap.appendChild(bTag);
+      }
+
+      const rightTopWrap = document.createElement("div");
+      rightTopWrap.style.display = "flex";
+      rightTopWrap.style.alignItems = "center";
+      rightTopWrap.style.gap = "6px";
+
+      if (item.unreadCount && item.unreadCount > 0) {
+        const uBadge = document.createElement("span");
+        uBadge.className = "unread-badge";
+        uBadge.textContent = String(item.unreadCount);
+        rightTopWrap.appendChild(uBadge);
+      }
+
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "card-time";
+      timeSpan.textContent = item.lastTime || "";
+      rightTopWrap.appendChild(timeSpan);
+
+      topRow.appendChild(nameWrap);
+      topRow.appendChild(rightTopWrap);
+
+      const idRow = document.createElement("div");
+      idRow.className = "card-id-row";
+      if (item.isAdmin) {
+        const phoneStr = item.phone ? ` • ${item.phone}` : "";
+        idRow.textContent = `@${item.handle || "admin"}${phoneStr}`;
+      } else {
+        const handleText = item.handle ? `@${item.handle}` : "";
+        const phoneText = item.phone ? ` • ${item.phone}` : "";
+        idRow.textContent = `${handleText} • ID: ${item.userId}${phoneText}`;
+      }
+
+      const statusRow = document.createElement("div");
+      statusRow.className = `card-status-row ${statusInfo.online ? "online" : ""}`;
+      statusRow.textContent = statusInfo.text;
+
+      const previewRow = document.createElement("div");
+      previewRow.className = "card-preview";
+      previewRow.textContent = item.lastText || "চ্যাট করতে ক্লিক করুন";
+
+      body.appendChild(topRow);
+      body.appendChild(idRow);
+      body.appendChild(statusRow);
+      body.appendChild(previewRow);
+
+      card.appendChild(avatarWrap);
+      card.appendChild(body);
+
+      card.addEventListener("click", () => {
+        if (item.isAdmin) {
+          openChatWithPeer({ isAdmin: true, username: cachedAdminProfile.name || "Admin" });
+        } else {
+          savePeerToContacts(item);
+          openChatWithPeer({
+            isAdmin: false,
+            userId: item.userId,
+            nodeKey: item.nodeKey,
+            username: item.username,
+            handle: item.handle,
+            phone: item.phone,
+            photoFileId: item.photoFileId || "",
+            photoUrl: item.photoUrl || "",
+            isOnline: item.isOnline,
+            lastActive: item.lastActive
+          });
+        }
+      });
+
+      if (!item.isAdmin) {
+        let cardPressTimer = null;
+        const openPeerSheet = () => {
+          selectedPeerCard = item;
+          const currentlyBlocked = getBlockedPeersSet().has(item.userId);
+          peerActionTitle.textContent = `${item.username} (@${item.handle || item.userId})`;
+          peerToggleBlockBtn.textContent = currentlyBlocked ? "ইউজার আনব্লক করুন" : "ইউজার ব্লক করুন";
+          peerActionOverlay.classList.add("active");
+        };
+
+        card.addEventListener("touchstart", () => {
+          clearTimeout(cardPressTimer);
+          cardPressTimer = setTimeout(openPeerSheet, 520);
+        }, { passive: true });
+        card.addEventListener("touchend", () => clearTimeout(cardPressTimer));
+        card.addEventListener("touchmove", () => clearTimeout(cardPressTimer), { passive: true });
+        card.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          openPeerSheet();
+        });
+      }
+
+      return card;
+    }
+
+    function openActionMenu(msg, bubbleEl, isMine) {
+      if (isCurrentChatBlocked || msg._uploading) return;
+      selectedMessage = { ...msg, _isMine: Boolean(isMine) };
       document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
       if (bubbleEl) bubbleEl.classList.add("selected");
 
       const hasImage = Boolean(msg.imageFileId || msg.imageUrl || msg._localPreview);
       actionPreview.textContent = msg.text || (hasImage ? "ছবি" : "মেসেজ");
-      actionReplaceBtn.style.display = hasImage ? "block" : "none";
-      actionEditBtn.style.display = (!hasImage || Boolean(msg.text)) ? "block" : "none";
+
+      actionSaveImgBtn.style.display = hasImage ? "block" : "none";
+      actionReplaceBtn.style.display = (isMine && hasImage) ? "block" : "none";
+      actionEditBtn.style.display = (isMine && (!hasImage || Boolean(msg.text))) ? "block" : "none";
+      actionDeleteBtn.style.display = isMine ? "block" : "none";
+
       actionOverlay.classList.add("active");
     }
 
@@ -1529,22 +3175,28 @@
       }
     }
 
-    function attachLongPress(el, msg) {
+    function attachLongPress(el, msg, isMine) {
       let pressTimer = null;
       let startX = 0;
       let startY = 0;
       let triggered = false;
 
+      const canOpenForMsg = (m) => {
+        if (!m || m._uploading || isCurrentChatBlocked) return false;
+        const hasImg = Boolean(m.imageFileId || m.imageUrl || m._localPreview);
+        return Boolean(isMine || hasImg);
+      };
+
       const startPress = (clientX, clientY) => {
         const currentMsg = el._msgData || msg;
-        if (isCurrentUserBlocked || !currentMsg || currentMsg._uploading) return;
+        if (!canOpenForMsg(currentMsg)) return;
         triggered = false;
         startX = clientX;
         startY = clientY;
         clearTimeout(pressTimer);
         pressTimer = setTimeout(() => {
           triggered = true;
-          openActionMenu(currentMsg, el);
+          openActionMenu(currentMsg, el, isMine);
         }, 480);
       };
 
@@ -1581,10 +3233,10 @@
       el.addEventListener("mouseleave", cancelPress);
 
       el.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
         const currentMsg = el._msgData || msg;
-        if (currentMsg && !currentMsg._uploading) {
-          openActionMenu(currentMsg, el);
+        if (canOpenForMsg(currentMsg)) {
+          e.preventDefault();
+          openActionMenu(currentMsg, el, isMine);
         }
       });
 
@@ -1657,6 +3309,14 @@
       });
     }
 
+    function isMessageSentByMe(msg) {
+      if (!session || !activePeer) return false;
+      if (activePeer.isAdmin) {
+        return msg.sender !== "admin";
+      }
+      return msg.senderId === session.userId;
+    }
+
     function updateBubbleContent(el, msg) {
       el._msgData = msg;
       const hasImage = Boolean(msg.imageFileId || msg.imageUrl || msg._localPreview);
@@ -1714,14 +3374,12 @@
     }
 
     function createBubbleElement(msg) {
+      const mine = isMessageSentByMe(msg);
       const el = document.createElement("div");
-      el.className = `bubble ${msg.sender === "admin" ? "admin" : "user"}`;
+      el.className = `bubble ${mine ? "user" : "admin"}`;
       el.dataset.msgId = msg.id;
       updateBubbleContent(el, msg);
-
-      if (msg.sender !== "admin") {
-        attachLongPress(el, msg);
-      }
+      attachLongPress(el, msg, mine);
       return el;
     }
 
@@ -1743,6 +3401,7 @@
       const item = {
         id: tempId,
         sender: "user",
+        senderId: session ? session.userId : "",
         text: text || "",
         time: formatClock(timestamp),
         timestamp,
@@ -1800,15 +3459,17 @@
           clearLocalAccountData(oldUserId);
           closeActionMenu();
           editModalOverlay.classList.remove("active");
-          showOnboarding(null);
+          showOnboarding(null, false);
           errorMsg.textContent = "পূর্বের অ্যাকাউন্টটি ডিলিট করা হয়েছে। নতুন করে অ্যাকাউন্ট তৈরি করুন।";
           return false;
         }
 
-        const blockedNow = Boolean(record.blocked === true || record.isBlocked === true);
-        applyBlockUiState(blockedNow);
-        if (blockedNow) {
-          closeActionMenu();
+        if (activePeer && activePeer.isAdmin) {
+          const blockedNow = Boolean(record.blocked === true || record.isBlocked === true);
+          applyBlockUiState(blockedNow, "আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে। আপনি বর্তমানে মেসেজ পাঠাতে পারবেন না।");
+          if (blockedNow) {
+            closeActionMenu();
+          }
         }
         return true;
       } catch {
@@ -1818,7 +3479,7 @@
     }
 
     async function silentSyncMessages(forceScrollBottom = false) {
-      if (!session || isFetching) return;
+      if (!session || !activePeer || isFetching) return;
       if (!navigator.onLine) {
         updateNetworkBanner(false);
         return;
@@ -1827,10 +3488,19 @@
       isFetching = true;
 
       try {
-        const activeAccount = await checkAccountStatusFromServer();
-        if (!activeAccount || !session) return;
+        if (activePeer.isAdmin) {
+          await syncAdminProfileFromFirebase();
+        }
 
-        const url = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
+        const activeAccount = await checkAccountStatusFromServer();
+        if (!activeAccount || !session || !activePeer) return;
+
+        if (!activePeer.isAdmin) {
+          await updateDirectChatBlockHeaderAndComposer();
+        }
+
+        const endpointBase = getCurrentMessagesEndpoint();
+        const url = `${endpointBase}.json`;
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) return;
         updateNetworkBanner(true);
@@ -1838,6 +3508,10 @@
         const data = await res.json();
         const cutoff = Date.now() - TEN_DAYS_MS;
         const hiddenIds = getHiddenMessageIds();
+        const deletedPeerCutoff = (!activePeer.isAdmin)
+          ? Number(getDeletedPeersMap()[activePeer.userId] || 0)
+          : 0;
+
         const visibleMessages = [];
         const visibleIds = new Set();
         const allServerMessages = [];
@@ -1848,6 +3522,9 @@
             allServerMessages.push({ id, ...item });
 
             if (item.timestamp < cutoff || hiddenIds.has(id)) {
+              continue;
+            }
+            if (deletedPeerCutoff > 0 && item.timestamp <= deletedPeerCutoff) {
               continue;
             }
             if (item.deletedByUser === true && !item.text && !item.imageFileId && !item.imageUrl) {
@@ -1875,13 +3552,13 @@
           }
         }
 
-        ackAdminMessages(allServerMessages);
+        ackIncomingMessages(allServerMessages);
 
         for (const [tempId, pendingItem] of [...pendingUploadingItems.entries()]) {
           const matchedServerMsg = visibleMessages.find(
             (sm) =>
               !pendingUploadingItems.has(sm.id) &&
-              sm.sender === "user" &&
+              isMessageSentByMe(sm) &&
               (sm.imageFileId || sm.imageUrl) &&
               Math.abs((sm.timestamp || 0) - (pendingItem.timestamp || 0)) < 120000
           );
@@ -1957,20 +3634,29 @@
     }
 
     async function postMessage(text, imageMeta = null, customTs = null) {
-      if (!session || isCurrentUserBlocked) return null;
+      if (!session || !activePeer || isCurrentChatBlocked) return null;
       const netOk = await verifyRealInternetConnection();
       if (!netOk) throw new Error("No internet");
 
       const now = customTs || Date.now();
-      const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
+      const endpointBase = getCurrentMessagesEndpoint();
+      const msgUrl = `${endpointBase}.json`;
 
       const payload = {
         sender: "user",
+        senderId: session.userId,
+        senderName: session.username,
+        senderHandle: session.handle || "",
         text: text || "",
         time: formatClock(now),
         timestamp: now,
         deletedByUser: false
       };
+
+      if (!activePeer.isAdmin) {
+        payload.receiverId = activePeer.userId;
+        savePeerToContacts(activePeer);
+      }
 
       if (imageMeta && (imageMeta.fileId || imageMeta.fileUrl)) {
         payload.type = "image";
@@ -2000,15 +3686,62 @@
       return created && created.name ? created.name : null;
     }
 
-    function showChat(data) {
-      session = data;
-      onboarding.style.display = "none";
-      chatView.style.display = "flex";
-      headerName.textContent = data.username;
-      renderHeaderAvatar(data.username, data.photoDataUrl || data.photoUrl || "");
-      setPendingChatImage("");
-      applyBlockUiState(Boolean(data.blocked));
+    function showInbox() {
+      activePeer = null;
+      clearInterval(bgTimer);
+      bgTimer = null;
 
+      onboarding.style.display = "none";
+      chatView.style.display = "none";
+      inboxView.style.display = "flex";
+
+      inboxSelfName.textContent = session.username;
+      inboxSelfHandle.textContent = `@${session.handle || session.userId}`;
+      renderAvatarIntoElement(inboxSelfAvatar, session.username, session.photoDataUrl || session.photoUrl || "");
+
+      loadCachedStateForCurrentUser();
+      renderInboxList();
+
+      verifyRealInternetConnection().then((ok) => {
+        if (ok) {
+          startPresenceLoop();
+          refreshInboxData();
+        }
+      });
+
+      clearInterval(inboxTimer);
+      inboxTimer = setInterval(() => {
+        if (!activePeer && session && hasNetworkConnection) {
+          refreshInboxData();
+        }
+      }, 3000);
+    }
+
+    function openChatWithPeer(peerObj) {
+      activePeer = peerObj;
+      clearInterval(inboxTimer);
+      inboxTimer = null;
+
+      onboarding.style.display = "none";
+      inboxView.style.display = "none";
+      chatView.style.display = "flex";
+
+      if (peerObj.isAdmin) {
+        applyAdminHeaderDetails();
+        blockPeerBtn.style.display = "none";
+        deletePeerChatBtn.style.display = "none";
+        applyBlockUiState(Boolean(session.blocked), "আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে। আপনি বর্তমানে মেসেজ পাঠাতে পারবেন না।");
+      } else {
+        headerName.textContent = peerObj.username || "User";
+        const statusInfo = formatRelativeActive(peerObj.lastActive, peerObj.isOnline);
+        headerSub.textContent = `@${peerObj.handle || peerObj.userId} • ${statusInfo.text}`;
+        renderAvatarIntoElement(headerAvatar, peerObj.username, peerObj.photoUrl || "");
+        blockPeerBtn.style.display = "inline-block";
+        deletePeerChatBtn.style.display = "inline-block";
+        updateDirectChatBlockHeaderAndComposer();
+      }
+
+      setPendingChatImage("");
       renderedMessages.clear();
       pendingUploadingItems.clear();
       replacingMessageIds.clear();
@@ -2016,24 +3749,128 @@
       ackSentSeenIds.clear();
       messagesBox.innerHTML = `<div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>`;
 
-      verifyRealInternetConnection();
-      startPresenceLoop();
       silentSyncMessages(true);
       clearInterval(bgTimer);
-      bgTimer = setInterval(() => silentSyncMessages(false), 2000);
+      bgTimer = setInterval(() => {
+        if (activePeer && session && hasNetworkConnection) {
+          silentSyncMessages(false);
+        }
+      }, 2000);
     }
 
-    function showOnboarding(existing = null) {
+    function showOnboarding(existing = null, allowCancel = false) {
+      if (chatView.style.display !== "none") {
+        previousScreenBeforeOnboarding = "chat";
+      } else {
+        previousScreenBeforeOnboarding = "inbox";
+      }
+
       clearInterval(bgTimer);
-      stopPresenceLoop(true);
+      clearInterval(inboxTimer);
+      if (!allowCancel) {
+        stopPresenceLoop(true);
+      }
       chatView.style.display = "none";
+      inboxView.style.display = "none";
       onboarding.style.display = "flex";
       errorMsg.textContent = "";
+
+      onboardingTitle.textContent = allowCancel ? "প্রোফাইল এডিট করুন" : "চ্যাট শুরু করুন";
+      cancelOnboardingBtn.style.display = allowCancel ? "inline-block" : "none";
+
       nameInput.value = existing?.username || "";
+      handleInput.value = existing?.handle || "";
       phoneInput.value = existing?.phone || "";
       pendingAvatarChanged = false;
       setPickerPhoto(existing?.photoDataUrl || existing?.photoUrl || "");
     }
+
+    function openExitDialog() {
+      exitDialogOverlay.classList.add("active");
+    }
+
+    function closeExitDialog() {
+      exitDialogOverlay.classList.remove("active");
+    }
+
+    function triggerNativeAppExit() {
+      closeExitDialog();
+      stopPresenceLoop(true);
+      if (window.AndroidBackBridge && typeof window.AndroidBackBridge.exitApp === "function") {
+        window.AndroidBackBridge.exitApp();
+      } else if (window.AndroidBackBridge && typeof window.AndroidBackBridge.onBackResult === "function") {
+        window.AndroidBackBridge.onBackResult(false);
+      }
+    }
+
+    exitCancelBtn.addEventListener("click", closeExitDialog);
+    exitConfirmBtn.addEventListener("click", triggerNativeAppExit);
+    exitDialogOverlay.addEventListener("click", (e) => {
+      if (e.target === exitDialogOverlay) {
+        closeExitDialog();
+      }
+    });
+
+    window.handleNativeBackPress = function () {
+      if (topDownloadNotif.classList.contains("show")) {
+        dismissTopDownloadNotif(0, -40);
+        return true;
+      }
+
+      if (imgViewerOverlay.classList.contains("active")) {
+        closeImageViewer();
+        return true;
+      }
+
+      if (editModalOverlay.classList.contains("active")) {
+        editModalOverlay.classList.remove("active");
+        document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
+        selectedMessage = null;
+        return true;
+      }
+
+      if (actionOverlay.classList.contains("active")) {
+        closeActionMenu(true);
+        selectedMessage = null;
+        return true;
+      }
+
+      if (peerActionOverlay.classList.contains("active")) {
+        peerActionOverlay.classList.remove("active");
+        selectedPeerCard = null;
+        return true;
+      }
+
+      if (exitDialogOverlay.classList.contains("active")) {
+        closeExitDialog();
+        return true;
+      }
+
+      if (onboarding.style.display !== "none" && session) {
+        if (previousScreenBeforeOnboarding === "chat" && activePeer) {
+          onboarding.style.display = "none";
+          chatView.style.display = "flex";
+        } else {
+          showInbox();
+        }
+        return true;
+      }
+
+      if (chatView.style.display !== "none" && activePeer) {
+        showInbox();
+        return true;
+      }
+
+      const now = Date.now();
+      if (lastInboxBackPressAt > 0 && (now - lastInboxBackPressAt) < 2000) {
+        lastInboxBackPressAt = 0;
+        triggerNativeAppExit();
+        return true;
+      }
+      lastInboxBackPressAt = now;
+      openExitDialog();
+      return true;
+    };
 
     avatarPicker.addEventListener("click", () => {
       avatarFileInput.value = "";
@@ -2054,13 +3891,26 @@
       }
     });
 
+    cancelOnboardingBtn.addEventListener("click", () => {
+      if (session) {
+        showInbox();
+      }
+    });
+
     startBtn.addEventListener("click", async () => {
       const username = nameInput.value.trim();
+      const handle = cleanExactHandle(handleInput.value);
       const phone = phoneInput.value.trim();
 
       if (!username) {
         errorMsg.textContent = "নাম লেখা বাধ্যতামূলক।";
         nameInput.focus();
+        return;
+      }
+
+      if (!handle || handle.length < 3) {
+        errorMsg.textContent = "কমপক্ষে ৩ অক্ষরের একটি ইউজারনেম লিখুন (ইংরেজি অক্ষর বা সংখ্যা)।";
+        handleInput.focus();
         return;
       }
 
@@ -2075,8 +3925,18 @@
       startBtn.textContent = "অপেক্ষা করুন...";
 
       try {
-        const matched = await findExactMatchingUser(username, phone);
+        const matched = await findExactMatchingUser(username, handle, phone);
         const prev = loadSession();
+
+        if (!matched) {
+          const currentId = prev?.userId || "";
+          const taken = await isHandleTakenByAnotherUser(handle, currentId);
+          if (taken) {
+            errorMsg.textContent = `"@${handle}" ইউজারনেমটি ইতিমধ্যে ব্যবহৃত হয়েছে। অন্য ইউজারনেম দিন।`;
+            handleInput.focus();
+            return;
+          }
+        }
 
         let userId;
         let nodeKey;
@@ -2092,13 +3952,7 @@
           photoFileId = matched.photoFileId || photoFileId;
           photoUrl = matched.photoUrl || photoUrl;
           blocked = matched.blocked;
-        } else if (
-          prev &&
-          prev.username === username &&
-          (prev.phone || "") === phone &&
-          prev.userId &&
-          prev.nodeKey
-        ) {
+        } else if (prev && prev.userId && prev.nodeKey) {
           userId = prev.userId;
           nodeKey = prev.nodeKey;
         } else {
@@ -2112,7 +3966,7 @@
           startBtn.textContent = "প্রোফাইল ফটো আপলোড হচ্ছে...";
           const tgResult = await uploadImageToTelegramBot(
             pendingAvatarDataUrl,
-            `Profile Avatar\nName: ${username}\nUser ID: ${userId}\nNode: ${nodeKey}`,
+            `Profile Avatar\nName: ${username}\nHandle: @${handle}\nUser ID: ${userId}\nNode: ${nodeKey}`,
             `${nodeKey}_avatar.jpg`
           );
           photoFileId = tgResult.fileId;
@@ -2126,6 +3980,7 @@
         const nextSession = {
           userId,
           username,
+          handle,
           phone,
           nodeKey,
           photoFileId,
@@ -2137,7 +3992,9 @@
 
         await syncProfile(nextSession);
         saveSession(nextSession);
-        showChat(nextSession);
+        session = nextSession;
+        loadCachedStateForCurrentUser();
+        showInbox();
       } catch {
         errorMsg.textContent = "সংযোগ বা ফটো আপলোডে সমস্যা হয়েছে, আবার চেষ্টা করুন।";
       } finally {
@@ -2146,12 +4003,82 @@
       }
     });
 
-    editBtn.addEventListener("click", () => {
-      showOnboarding(session);
+    inboxProfileEditBtn.addEventListener("click", () => {
+      showOnboarding(session, true);
+    });
+
+    inboxSearchInput.addEventListener("input", () => {
+      const val = inboxSearchInput.value;
+      searchClearBtn.classList.toggle("active", val.trim().length > 0);
+      if (val.trim().length === 0 && submittedSearchQuery !== "") {
+        submittedSearchQuery = "";
+        renderInboxList();
+      }
+    });
+
+    inboxSearchForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      submittedSearchQuery = inboxSearchInput.value.trim();
+      if (hasNetworkConnection) {
+        await fetchAllDirectoryUsers();
+      }
+      renderInboxList();
+    });
+
+    searchClearBtn.addEventListener("click", () => {
+      inboxSearchInput.value = "";
+      submittedSearchQuery = "";
+      searchClearBtn.classList.remove("active");
+      renderInboxList();
+      inboxSearchInput.focus();
+    });
+
+    backToInboxBtn.addEventListener("click", () => {
+      showInbox();
+    });
+
+    blockPeerBtn.addEventListener("click", async () => {
+      if (!activePeer || activePeer.isAdmin) return;
+      const currentlyBlocked = getBlockedPeersSet().has(activePeer.userId);
+      await setBlockStatusForPeer(activePeer, !currentlyBlocked);
+    });
+
+    deletePeerChatBtn.addEventListener("click", async () => {
+      if (!activePeer || activePeer.isAdmin) return;
+      await deleteConversationWithPeer(activePeer);
+    });
+
+    peerActionCancelBtn.addEventListener("click", () => {
+      peerActionOverlay.classList.remove("active");
+      selectedPeerCard = null;
+    });
+
+    peerActionOverlay.addEventListener("click", (e) => {
+      if (e.target === peerActionOverlay) {
+        peerActionOverlay.classList.remove("active");
+        selectedPeerCard = null;
+      }
+    });
+
+    peerToggleBlockBtn.addEventListener("click", async () => {
+      const target = selectedPeerCard;
+      peerActionOverlay.classList.remove("active");
+      selectedPeerCard = null;
+      if (!target || target.isAdmin) return;
+      const currentlyBlocked = getBlockedPeersSet().has(target.userId);
+      await setBlockStatusForPeer(target, !currentlyBlocked);
+    });
+
+    peerDeleteConvBtn.addEventListener("click", async () => {
+      const target = selectedPeerCard;
+      peerActionOverlay.classList.remove("active");
+      selectedPeerCard = null;
+      if (!target || target.isAdmin) return;
+      await deleteConversationWithPeer(target);
     });
 
     chatImgBtn.addEventListener("click", () => {
-      if (isCurrentUserBlocked) return;
+      if (isCurrentChatBlocked) return;
       if (!hasNetworkConnection) {
         alert("ইন্টারনেট সংযোগ নেই।");
         return;
@@ -2176,8 +4103,16 @@
       setPendingChatImage("");
     });
 
+    actionSaveImgBtn.addEventListener("click", async () => {
+      if (!selectedMessage) return;
+      const targetMsg = { ...selectedMessage };
+      closeActionMenu(true);
+      selectedMessage = null;
+      await saveImageToPhoneMemory(targetMsg);
+    });
+
     actionReplaceBtn.addEventListener("click", () => {
-      if (!selectedMessage || isCurrentUserBlocked) return;
+      if (!selectedMessage || !selectedMessage._isMine || isCurrentChatBlocked) return;
       messageToReplace = { ...selectedMessage };
       closeActionMenu(false);
       replaceImgInput.value = "";
@@ -2192,7 +4127,7 @@
       document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
       selectedMessage = null;
 
-      if (!file || !targetMsg || !session || isCurrentUserBlocked) return;
+      if (!file || !targetMsg || !session || !activePeer || isCurrentChatBlocked) return;
 
       try {
         const newImageDataUrl = await prepareChatImageDataUrl(file, 1080);
@@ -2214,11 +4149,12 @@
         const captionText = preserveMessageStyle(prevData.text || "");
         const tgResult = await uploadImageToTelegramBot(
           newImageDataUrl,
-          `Replaced Chat Image\nFrom: ${session.username} (${session.userId})\nNode: ${session.nodeKey}${captionText ? `\nCaption: ${captionText}` : ""}`,
+          `Replaced Chat Image\nFrom: ${session.username} (${session.userId})\nTo: ${activePeer.username}${captionText ? `\nCaption: ${captionText}` : ""}`,
           `${session.nodeKey}_replaced_${Date.now()}.jpg`
         );
 
-        const patchUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msgId)}.json`;
+        const endpointBase = getCurrentMessagesEndpoint();
+        const patchUrl = `${endpointBase}/${encodeURIComponent(msgId)}.json`;
         const patchRes = await fetch(patchUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -2280,7 +4216,7 @@
 
     composer.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (isCurrentUserBlocked || !session) return;
+      if (isCurrentChatBlocked || !session || !activePeer) return;
 
       const rawText = msgInput.value;
       const text = preserveMessageStyle(rawText);
@@ -2308,7 +4244,7 @@
 
         uploadImageToTelegramBot(
           imageToSend,
-          `Chat Image\nFrom: ${session.username} (${session.userId})\nNode: ${session.nodeKey}${text ? `\nCaption: ${text}` : ""}`,
+          `Chat Image\nFrom: ${session.username} (${session.userId})\nTo: ${activePeer.username}${text ? `\nCaption: ${text}` : ""}`,
           `${session.nodeKey}_${msgTs}.jpg`
         )
           .then(async (imageMeta) => {
@@ -2324,6 +4260,7 @@
               const realItem = {
                 id: createdId,
                 sender: "user",
+                senderId: session.userId,
                 text: text || "",
                 time: formatClock(msgTs),
                 timestamp: msgTs,
@@ -2373,7 +4310,7 @@
     });
 
     actionDeleteBtn.addEventListener("click", async () => {
-      if (!selectedMessage || isCurrentUserBlocked) return;
+      if (!selectedMessage || !selectedMessage._isMine || isCurrentChatBlocked) return;
       const targetMsg = { ...selectedMessage };
       const targetId = targetMsg.id;
 
@@ -2409,7 +4346,7 @@
     });
 
     actionEditBtn.addEventListener("click", () => {
-      if (!selectedMessage || isCurrentUserBlocked) return;
+      if (!selectedMessage || !selectedMessage._isMine || isCurrentChatBlocked) return;
       editMsgTextarea.value = preserveMessageStyle(selectedMessage.text || "");
       actionOverlay.classList.remove("active");
       editModalOverlay.classList.add("active");
@@ -2431,7 +4368,7 @@
     });
 
     editSaveBtn.addEventListener("click", async () => {
-      if (!selectedMessage || !session || isCurrentUserBlocked) return;
+      if (!selectedMessage || !selectedMessage._isMine || !session || !activePeer || isCurrentChatBlocked) return;
       const updatedText = preserveMessageStyle(editMsgTextarea.value);
       if (!updatedText.trim()) return;
 
@@ -2439,7 +4376,8 @@
       editSaveBtn.disabled = true;
 
       try {
-        const patchUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msgId)}.json`;
+        const endpointBase = getCurrentMessagesEndpoint();
+        const patchUrl = `${endpointBase}/${encodeURIComponent(msgId)}.json`;
         const res = await fetch(patchUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -2472,7 +4410,11 @@
       const ok = await verifyRealInternetConnection();
       if (ok && session) {
         await pushUserPresence(true, false);
-        await silentSyncMessages(false);
+        if (activePeer) {
+          await silentSyncMessages(false);
+        } else {
+          await refreshInboxData();
+        }
       }
     });
 
@@ -2486,10 +4428,15 @@
       if (document.hidden) {
         pushUserPresence(false, true);
       } else {
+        showTopDownloadNotif();
         verifyRealInternetConnection().then((ok) => {
           if (ok) {
             pushUserPresence(true, false);
-            silentSyncMessages(false);
+            if (activePeer) {
+              silentSyncMessages(false);
+            } else {
+              refreshInboxData();
+            }
           }
         });
       }
@@ -2509,11 +4456,20 @@
 
     const initial = loadSession();
     if (initial?.username && initial?.userId && initial?.nodeKey) {
-      showChat(initial);
+      if (!initial.handle) {
+        initial.handle = cleanExactHandle(`${initial.username}_${String(initial.userId).replace("mh_", "")}`);
+        saveSession(initial);
+      }
+      session = initial;
+      loadCachedStateForCurrentUser();
+      showInbox();
     } else {
       verifyRealInternetConnection();
-      showOnboarding(initial);
+      showOnboarding(initial, false);
     }
-  </script>
-</body>
+
+    // Show swipeable top download notification every time the app is entered
+    showTopDownloadNotif();
+</script>
+  </body>
 </html>
