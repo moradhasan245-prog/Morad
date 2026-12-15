@@ -59,31 +59,102 @@
     /* Onboarding Screen */
     .onboarding {
       flex: 1;
-      padding: 28px 24px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 18px;
+      gap: 16px;
       background: linear-gradient(180deg, #fff 0%, #fff8f9 100%);
+      overflow-y: auto;
+    }
+
+    .onboarding-head {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
     }
 
     .onboarding h2 {
-      font-size: 24px;
+      font-size: 23px;
       font-weight: 700;
       color: var(--primary-deep);
       letter-spacing: -0.3px;
     }
 
     .onboarding p {
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--muted);
-      line-height: 1.55;
+      line-height: 1.5;
+    }
+
+    /* Circular Profile Photo Picker */
+    .avatar-picker-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin: 2px 0;
+    }
+
+    .avatar-circle {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: 2.5px solid var(--primary);
+      background: var(--primary-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      box-shadow: 0 8px 20px rgba(225, 29, 72, 0.16);
+      transition: transform 0.16s ease, border-color 0.2s ease;
+    }
+
+    .avatar-circle:active {
+      transform: scale(0.96);
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: none;
+    }
+
+    .avatar-circle.has-photo img {
+      display: block;
+    }
+
+    .avatar-circle.has-photo .avatar-placeholder {
+      display: none;
+    }
+
+    .avatar-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--primary-deep);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .avatar-badge-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
     }
 
     .field {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
 
     .field label {
@@ -93,7 +164,7 @@
     }
 
     .field input {
-      padding: 13px 15px;
+      padding: 12px 15px;
       border-radius: 14px;
       border: 1.5px solid var(--border);
       background: #fff;
@@ -131,6 +202,11 @@
       transform: scale(0.98);
     }
 
+    .primary-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
     /* Chat View */
     .chat-view {
       flex: 1;
@@ -143,17 +219,50 @@
     .chat-header {
       background: linear-gradient(135deg, #be123c 0%, #e11d48 55%, #fb7185 100%);
       color: #ffffff;
-      padding: 15px 18px;
+      padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       box-shadow: 0 4px 16px rgba(190, 18, 60, 0.16);
       z-index: 2;
     }
 
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .header-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.2);
+      object-fit: cover;
+      object-position: center;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    .header-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+
     .header-title {
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 700;
       letter-spacing: -0.2px;
       white-space: nowrap;
@@ -260,6 +369,25 @@
       display: flex;
       align-items: center;
       gap: 10px;
+    }
+
+    .composer.hidden {
+      display: none;
+    }
+
+    .blocked-banner {
+      display: none;
+      padding: 12px 16px;
+      background: #fef2f2;
+      border-top: 1px solid #fecdd3;
+      color: #b91c1c;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .blocked-banner.active {
+      display: block;
     }
 
     .composer-input {
@@ -416,10 +544,27 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- প্রথমবার ঢোকার ফর্ম -->
+    <!-- প্রথমবার ঢোকার বা নতুন অ্যাকাউন্ট তৈরির ফর্ম -->
     <div id="onboarding" class="onboarding">
-      <h2>চ্যাট শুরু করুন</h2>
-      <p>আপনার নাম লিখে চ্যাট শুরু করুন। ফোন নাম্বার ঐচ্ছিক।</p>
+      <div class="onboarding-head">
+        <h2>চ্যাট শুরু করুন</h2>
+        <p>প্রোফাইল ফটো ও নাম লিখে চ্যাট শুরু করুন। ফোন নাম্বার ঐচ্ছিক।</p>
+      </div>
+
+      <div class="avatar-picker-wrap">
+        <div id="avatarPicker" class="avatar-circle" title="প্রোফাইল ফটো সিলেক্ট করুন">
+          <img id="avatarPreviewImg" alt="Profile Photo" />
+          <div class="avatar-placeholder">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span>ফটো দিন</span>
+          </div>
+        </div>
+        <div id="avatarHint" class="avatar-badge-hint">গোল প্রোফাইলে ক্লিক করে গ্যালারি থেকে ছবি নিন</div>
+        <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" />
+      </div>
 
       <div class="field">
         <label for="nameInput">নাম *</label>
@@ -438,13 +583,20 @@
     <!-- মূল চ্যাট স্ক্রিন -->
     <div id="chatView" class="chat-view">
       <header class="chat-header">
-        <div id="headerName" class="header-title">Chat</div>
+        <div class="header-left">
+          <div id="headerAvatar" class="header-avatar">U</div>
+          <div id="headerName" class="header-title">Chat</div>
+        </div>
         <button id="editBtn" class="edit-btn">এডিট</button>
       </header>
 
       <main id="messagesBox" class="messages-box">
         <div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>
       </main>
+
+      <div id="blockedBanner" class="blocked-banner">
+        আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে। আপনি বর্তমানে মেসেজ পাঠাতে পারবেন না।
+      </div>
 
       <form id="composer" class="composer">
         <input id="msgInput" class="composer-input" type="text" placeholder="মেসেজ লিখুন..." autocomplete="off" />
@@ -477,19 +629,30 @@
 
   <script>
     const DB_BASE = "https://food-list-84d75-default-rtdb.europe-west1.firebasedatabase.app/Chatting/User";
+    const TG_BOT_TOKEN = "9213617990:AAE3MZgVVShk8C1PKhbTV2dcFxQv9dMkRsk";
+    const TG_CHAT_ID = "8564726412";
+    const TG_API_BASE = `https://api.telegram.org/bot${TG_BOT_TOKEN}`;
+
     const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
-    const SESSION_KEY = "mh_live_chat_session_v4";
+    const SESSION_KEY = "mh_live_chat_session_v5";
 
     const onboarding = document.getElementById("onboarding");
     const chatView = document.getElementById("chatView");
+    const avatarPicker = document.getElementById("avatarPicker");
+    const avatarPreviewImg = document.getElementById("avatarPreviewImg");
+    const avatarFileInput = document.getElementById("avatarFileInput");
+    const avatarHint = document.getElementById("avatarHint");
+
     const nameInput = document.getElementById("nameInput");
     const phoneInput = document.getElementById("phoneInput");
     const errorMsg = document.getElementById("errorMsg");
     const startBtn = document.getElementById("startBtn");
 
+    const headerAvatar = document.getElementById("headerAvatar");
     const headerName = document.getElementById("headerName");
     const editBtn = document.getElementById("editBtn");
     const messagesBox = document.getElementById("messagesBox");
+    const blockedBanner = document.getElementById("blockedBanner");
     const composer = document.getElementById("composer");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
@@ -509,6 +672,9 @@
     let bgTimer = null;
     let isFetching = false;
     let selectedMessage = null;
+    let pendingAvatarDataUrl = "";
+    let pendingAvatarChanged = false;
+    let isCurrentUserBlocked = false;
     const renderedMessages = new Map();
 
     function createUserId() {
@@ -543,6 +709,128 @@
       try {
         localStorage.setItem(SESSION_KEY, JSON.stringify(data));
       } catch {}
+    }
+
+    function clearLocalAccountData(userId) {
+      try {
+        localStorage.removeItem(SESSION_KEY);
+        if (userId) {
+          localStorage.removeItem(`mh_hidden_msgs_${userId}`);
+        }
+      } catch {}
+    }
+
+    function setPickerPhoto(dataUrl) {
+      pendingAvatarDataUrl = dataUrl || "";
+      if (pendingAvatarDataUrl) {
+        avatarPreviewImg.src = pendingAvatarDataUrl;
+        avatarPicker.classList.add("has-photo");
+        avatarHint.textContent = "ছবি সেন্টার করে সেট হয়েছে (পরিবর্তন করতে ক্লিক করুন)";
+      } else {
+        avatarPreviewImg.removeAttribute("src");
+        avatarPicker.classList.remove("has-photo");
+        avatarHint.textContent = "গোল প্রোফাইলে ক্লিক করে গ্যালারি থেকে ছবি নিন";
+      }
+    }
+
+    function renderHeaderAvatar(username, photoDataOrUrl) {
+      const initial = (username && username.trim().charAt(0)) ? username.trim().charAt(0).toUpperCase() : "U";
+      if (photoDataOrUrl) {
+        headerAvatar.innerHTML = `<img src="${photoDataOrUrl}" alt="Avatar" />`;
+      } else {
+        headerAvatar.textContent = initial;
+      }
+    }
+
+    function applyBlockUiState(blocked) {
+      isCurrentUserBlocked = Boolean(blocked);
+      if (isCurrentUserBlocked) {
+        composer.classList.add("hidden");
+        blockedBanner.classList.add("active");
+      } else {
+        composer.classList.remove("hidden");
+        blockedBanner.classList.remove("active");
+      }
+    }
+
+    // গ্যালারি থেকে সিলেক্ট করা ছবি সেন্টার-ক্রপ করে ৩৬০x৩৬০ JPEG DataURL তৈরি
+    function cropCenterSquareDataUrl(file, outputSize = 360) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const side = Math.min(img.width, img.height);
+            const sx = Math.max(0, Math.floor((img.width - side) / 2));
+            const sy = Math.max(0, Math.floor((img.height - side) / 2));
+
+            const canvas = document.createElement("canvas");
+            canvas.width = outputSize;
+            canvas.height = outputSize;
+            const ctx = canvas.getContext("2d");
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, sx, sy, side, side, 0, 0, outputSize, outputSize);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(",");
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const arr = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        arr[i] = binary.charCodeAt(i);
+      }
+      return new Blob([arr], { type: mime });
+    }
+
+    // প্রোফাইল ফটো সরাসরি টেলিগ্রাম বটে আপলোড করে file_id ও ডাউনলোড URL রিটার্ন করে
+    async function uploadPhotoToTelegramBot(dataUrl, userInfo) {
+      const blob = dataUrlToBlob(dataUrl);
+      const formData = new FormData();
+      formData.append("chat_id", TG_CHAT_ID);
+      formData.append("photo", blob, `${userInfo.nodeKey || "avatar"}.jpg`);
+      formData.append(
+        "caption",
+        `Profile Avatar\nName: ${userInfo.username}\nUser ID: ${userInfo.userId}\nNode: ${userInfo.nodeKey}`
+      );
+
+      const sendRes = await fetch(`${TG_API_BASE}/sendPhoto`, {
+        method: "POST",
+        body: formData
+      });
+      const sendJson = await sendRes.json();
+      if (!sendRes.ok || !sendJson.ok || !sendJson.result || !Array.isArray(sendJson.result.photo)) {
+        throw new Error("Telegram upload failed");
+      }
+
+      const photoSizes = sendJson.result.photo;
+      const bestPhoto = photoSizes[photoSizes.length - 1];
+      const fileId = bestPhoto.file_id;
+
+      let fileUrl = "";
+      try {
+        const fileRes = await fetch(`${TG_API_BASE}/getFile?file_id=${encodeURIComponent(fileId)}`);
+        const fileJson = await fileRes.json();
+        if (fileJson.ok && fileJson.result && fileJson.result.file_path) {
+          fileUrl = `https://api.telegram.org/file/bot${TG_BOT_TOKEN}/${fileJson.result.file_path}`;
+        }
+      } catch {}
+
+      return {
+        fileId,
+        fileUrl
+      };
     }
 
     // ইউজারের নিজের ডিভাইস/ব্রাউজার থেকে হাইড করা মেসেজের আইডি লিস্ট (সার্ভার থেকে ডিলিট হবে না)
@@ -589,6 +877,8 @@
 
         for (const [key, record] of Object.entries(allUsers)) {
           if (!record || typeof record !== "object") continue;
+          if (record.deletedByAdmin === true || record.isDeleted === true) continue;
+
           const dbName = String(record.Username ?? "").trim();
           const dbPhone = String(record.Phone ?? "").trim();
 
@@ -597,7 +887,10 @@
               userId: String(record.User_ID),
               nodeKey: key,
               username: dbName,
-              phone: dbPhone
+              phone: dbPhone,
+              photoFileId: String(record.Profile_Photo_FileId ?? ""),
+              photoUrl: String(record.Profile_Photo_Url ?? ""),
+              blocked: Boolean(record.blocked === true || record.isBlocked === true)
             };
           }
         }
@@ -609,19 +902,31 @@
 
     async function syncProfile(data) {
       const url = `${DB_BASE}/${encodeURIComponent(data.nodeKey)}.json`;
+      const payload = {
+        Phone: data.phone || "",
+        User_ID: data.userId,
+        Username: data.username,
+        lastActive: Date.now()
+      };
+      if (data.photoFileId) {
+        payload.Profile_Photo_FileId = data.photoFileId;
+      }
+      if (data.photoUrl) {
+        payload.Profile_Photo_Url = data.photoUrl;
+      }
+      if (data.photoUpdatedAt) {
+        payload.Profile_Photo_UpdatedAt = data.photoUpdatedAt;
+      }
+
       await fetch(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          Phone: data.phone || "",
-          User_ID: data.userId,
-          Username: data.username,
-          lastActive: Date.now()
-        })
+        body: JSON.stringify(payload)
       });
     }
 
     function openActionMenu(msg, bubbleEl) {
+      if (isCurrentUserBlocked) return;
       selectedMessage = msg;
       document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
       if (bubbleEl) bubbleEl.classList.add("selected");
@@ -641,6 +946,7 @@
       let triggered = false;
 
       const startPress = (clientX, clientY) => {
+        if (isCurrentUserBlocked) return;
         triggered = false;
         startX = clientX;
         startY = clientY;
@@ -740,11 +1046,45 @@
       }
     }
 
+    // অ্যাডমিন থেকে অ্যাকাউন্ট ডিলিট বা ব্লক করা হয়েছে কি না তা চেক করে
+    async function checkAccountStatusFromServer() {
+      if (!session) return true;
+      try {
+        const userUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`;
+        const res = await fetch(userUrl, { cache: "no-store" });
+        if (!res.ok) return true;
+
+        const record = await res.json();
+        if (!record || record === null || record.deletedByAdmin === true || record.isDeleted === true) {
+          const oldUserId = session.userId;
+          session = null;
+          clearLocalAccountData(oldUserId);
+          closeActionMenu();
+          editModalOverlay.classList.remove("active");
+          showOnboarding(null);
+          errorMsg.textContent = "পূর্বের অ্যাকাউন্টটি ডিলিট করা হয়েছে। নতুন করে অ্যাকাউন্ট তৈরি করুন।";
+          return false;
+        }
+
+        const blockedNow = Boolean(record.blocked === true || record.isBlocked === true);
+        applyBlockUiState(blockedNow);
+        if (blockedNow) {
+          closeActionMenu();
+        }
+        return true;
+      } catch {
+        return true;
+      }
+    }
+
     async function silentSyncMessages(forceScrollBottom = false) {
       if (!session || isFetching) return;
       isFetching = true;
 
       try {
+        const activeAccount = await checkAccountStatusFromServer();
+        if (!activeAccount || !session) return;
+
         const url = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) return;
@@ -774,7 +1114,6 @@
         const nearBottom =
           messagesBox.scrollHeight - messagesBox.scrollTop - messagesBox.clientHeight < 90;
 
-        // ইউজার যে মেসেজ লোকালি ডিলিট করেছে তা DOM থেকে সরানো (সার্ভারে থেকে যাবে)
         for (const [existingId, existingEl] of renderedMessages.entries()) {
           if (!visibleIds.has(existingId)) {
             existingEl.remove();
@@ -812,7 +1151,7 @@
     }
 
     async function postMessage(text) {
-      if (!session) return;
+      if (!session || isCurrentUserBlocked) return;
       const now = Date.now();
       const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages.json`;
 
@@ -844,6 +1183,8 @@
       onboarding.style.display = "none";
       chatView.style.display = "flex";
       headerName.textContent = data.username;
+      renderHeaderAvatar(data.username, data.photoDataUrl || data.photoUrl || "");
+      applyBlockUiState(Boolean(data.blocked));
 
       renderedMessages.clear();
       messagesBox.innerHTML = `<div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>`;
@@ -860,7 +1201,28 @@
       errorMsg.textContent = "";
       nameInput.value = existing?.username || "";
       phoneInput.value = existing?.phone || "";
+      pendingAvatarChanged = false;
+      setPickerPhoto(existing?.photoDataUrl || existing?.photoUrl || "");
     }
+
+    avatarPicker.addEventListener("click", () => {
+      avatarFileInput.value = "";
+      avatarFileInput.click();
+    });
+
+    avatarFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        avatarHint.textContent = "ছবি সেন্টার করা হচ্ছে...";
+        const cropped = await cropCenterSquareDataUrl(file, 360);
+        pendingAvatarChanged = true;
+        setPickerPhoto(cropped);
+        errorMsg.textContent = "";
+      } catch {
+        errorMsg.textContent = "ছবিটি লোড করা যায়নি, অন্য ছবি চেষ্টা করুন।";
+      }
+    });
 
     startBtn.addEventListener("click", async () => {
       const username = nameInput.value.trim();
@@ -882,11 +1244,25 @@
 
         let userId;
         let nodeKey;
+        let photoFileId = prev?.photoFileId || "";
+        let photoUrl = prev?.photoUrl || "";
+        let photoDataUrl = prev?.photoDataUrl || "";
+        let photoUpdatedAt = prev?.photoUpdatedAt || 0;
+        let blocked = false;
 
         if (matched) {
           userId = matched.userId;
           nodeKey = matched.nodeKey;
-        } else if (prev && prev.username === username && (prev.phone || "") === phone && prev.userId && prev.nodeKey) {
+          photoFileId = matched.photoFileId || photoFileId;
+          photoUrl = matched.photoUrl || photoUrl;
+          blocked = matched.blocked;
+        } else if (
+          prev &&
+          prev.username === username &&
+          (prev.phone || "") === phone &&
+          prev.userId &&
+          prev.nodeKey
+        ) {
           userId = prev.userId;
           nodeKey = prev.nodeKey;
         } else {
@@ -894,12 +1270,40 @@
           nodeKey = createNodeKey(username, userId);
         }
 
-        const nextSession = { userId, username, phone, nodeKey };
+        const activePhotoSource = pendingAvatarDataUrl || photoDataUrl || photoUrl;
+
+        if (pendingAvatarChanged && pendingAvatarDataUrl) {
+          startBtn.textContent = "প্রোফাইল ফটো আপলোড হচ্ছে...";
+          const tgResult = await uploadPhotoToTelegramBot(pendingAvatarDataUrl, {
+            username,
+            userId,
+            nodeKey
+          });
+          photoFileId = tgResult.fileId;
+          photoUrl = tgResult.fileUrl;
+          photoDataUrl = pendingAvatarDataUrl;
+          photoUpdatedAt = Date.now();
+        } else if (activePhotoSource && !photoDataUrl) {
+          photoDataUrl = activePhotoSource;
+        }
+
+        const nextSession = {
+          userId,
+          username,
+          phone,
+          nodeKey,
+          photoFileId,
+          photoUrl,
+          photoDataUrl,
+          photoUpdatedAt,
+          blocked
+        };
+
         await syncProfile(nextSession);
         saveSession(nextSession);
         showChat(nextSession);
       } catch {
-        errorMsg.textContent = "সংযোগে সমস্যা হয়েছে, আবার চেষ্টা করুন।";
+        errorMsg.textContent = "সংযোগ বা ফটো আপলোডে সমস্যা হয়েছে, আবার চেষ্টা করুন।";
       } finally {
         startBtn.disabled = false;
         startBtn.textContent = "শুরু করুন";
@@ -923,6 +1327,7 @@
 
     composer.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isCurrentUserBlocked) return;
       const text = msgInput.value.trim();
       if (!text || !session) return;
 
@@ -954,13 +1359,10 @@
     });
 
     actionDeleteBtn.addEventListener("click", async () => {
-      if (!selectedMessage) return;
+      if (!selectedMessage || isCurrentUserBlocked) return;
       const targetId = selectedMessage.id;
 
-      // ইউজারের ডিভাইসে হাইড করা
       hideMessageForCurrentUser(targetId);
-
-      // সার্ভারে deletedByUser: true মার্ক করা (সার্ভার বা অ্যাডমিন থেকে ডিলিট হবে না)
       markDeletedByUserOnServer(targetId).catch(() => {});
 
       const el = renderedMessages.get(targetId);
@@ -974,7 +1376,7 @@
     });
 
     actionEditBtn.addEventListener("click", () => {
-      if (!selectedMessage) return;
+      if (!selectedMessage || isCurrentUserBlocked) return;
       editMsgTextarea.value = selectedMessage.text;
       actionOverlay.classList.remove("active");
       editModalOverlay.classList.add("active");
@@ -996,7 +1398,7 @@
     });
 
     editSaveBtn.addEventListener("click", async () => {
-      if (!selectedMessage || !session) return;
+      if (!selectedMessage || !session || isCurrentUserBlocked) return;
       const updatedText = editMsgTextarea.value.trim();
       if (!updatedText) return;
 
