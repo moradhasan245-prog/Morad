@@ -975,6 +975,62 @@
     const pendingUploadingItems = new Map();
     const replacingMessageIds = new Set();
     const resolvedTelegramUrls = new Map();
+    const ackSentDeliveredIds = new Set();
+    const ackSentSeenIds = new Set();
+
+    function isChatCurrentlyVisible() {
+      if (!session || !session.nodeKey) return false;
+      if (document.hidden) return false;
+      const style = window.getComputedStyle(chatView);
+      return style.display !== "none" && style.visibility !== "hidden";
+    }
+
+    async function patchAdminMessageReceipt(msgId, patchBody) {
+      if (!session || !session.nodeKey || !msgId || !hasNetworkConnection) return;
+      const msgUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages/${encodeURIComponent(msgId)}.json`;
+      try {
+        await fetch(msgUrl, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patchBody)
+        });
+      } catch {}
+    }
+
+    function ackAdminMessages(messages) {
+      if (!session || !Array.isArray(messages) || !hasNetworkConnection) return;
+      const canMarkSeen = isChatCurrentlyVisible();
+      const now = Date.now();
+
+      for (const m of messages) {
+        if (!m || m.sender !== "admin" || !m.id) continue;
+
+        const alreadyDelivered = Boolean(m.delivered || m.isDelivered || (m.deliveredAt && m.deliveredAt > 0));
+        const alreadySeen = Boolean(m.seen || m.isSeen || m.read || (m.seenAt && m.seenAt > 0));
+
+        if (!alreadyDelivered && !ackSentDeliveredIds.has(m.id)) {
+          ackSentDeliveredIds.add(m.id);
+          m.delivered = true;
+          m.deliveredAt = now;
+          patchAdminMessageReceipt(m.id, {
+            delivered: true,
+            deliveredAt: now
+          });
+        }
+
+        if (canMarkSeen && !alreadySeen && !ackSentSeenIds.has(m.id)) {
+          ackSentSeenIds.add(m.id);
+          m.delivered = true;
+          m.seen = true;
+          m.seenAt = now;
+          patchAdminMessageReceipt(m.id, {
+            delivered: true,
+            seen: true,
+            seenAt: now
+          });
+        }
+      }
+    }
 
     function updateNetworkBanner(online) {
       hasNetworkConnection = Boolean(online);
@@ -1759,10 +1815,14 @@
         const hiddenIds = getHiddenMessageIds();
         const visibleMessages = [];
         const visibleIds = new Set();
+        const allServerMessages = [];
 
         if (data && typeof data === "object") {
           for (const [id, item] of Object.entries(data)) {
-            if (!item || typeof item.timestamp !== "number" || item.timestamp < cutoff || hiddenIds.has(id)) {
+            if (!item || typeof item.timestamp !== "number") continue;
+            allServerMessages.push({ id, ...item });
+
+            if (item.timestamp < cutoff || hiddenIds.has(id)) {
               continue;
             }
             if (item.deletedByUser === true && !item.text && !item.imageFileId && !item.imageUrl) {
@@ -1789,6 +1849,8 @@
             visibleIds.add(id);
           }
         }
+
+        ackAdminMessages(allServerMessages);
 
         for (const [tempId, pendingItem] of [...pendingUploadingItems.entries()]) {
           const matchedServerMsg = visibleMessages.find(
@@ -1925,6 +1987,8 @@
       renderedMessages.clear();
       pendingUploadingItems.clear();
       replacingMessageIds.clear();
+      ackSentDeliveredIds.clear();
+      ackSentSeenIds.clear();
       messagesBox.innerHTML = `<div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>`;
 
       verifyRealInternetConnection();
