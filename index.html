@@ -60,12 +60,12 @@
     .net-banner {
       display: none;
       padding: 7px 14px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       text-align: center;
-      background: #fee2e2;
-      color: #991b1b;
-      border-bottom: 1px solid #fecaca;
+      background: #fff1f2;
+      color: #be123c;
+      border-bottom: 1px solid #fecdd3;
       z-index: 15;
     }
 
@@ -1899,12 +1899,12 @@
 </head>
 <body>
   <div class="app-shell">
-    <div id="netBanner" class="net-banner">ইন্টারনেট সংযোগ বন্ধ — সংযোগ চালু হলে আপডেট হবে</div>
+    <div id="netBanner" class="net-banner">ইন্টারনেট সংযোগ বন্ধ — লোকাল চ্যাট সচল আছে, সংযোগ চালু হলে আপডেট হবে</div>
 
     <!-- প্রথমবার ঢোকার, লগইনের বা প্রোফাইল এডিট ফর্ম -->
     <div id="onboarding" class="onboarding">
       <div class="onboarding-head">
-        <h2 id="onboardingTitle">চ্যাট শুরু করুন</h2>
+        <h2 id="onboardingTitle">চ্যাট শুরু বা লগইন করুন</h2>
         <p>প্রোফাইল ফটো, নাম ও ইউজারনেম দিয়ে অ্যাকাউন্ট শুরু বা লগইন করুন। ফোন নাম্বার ঐচ্ছিক।</p>
       </div>
 
@@ -1930,11 +1930,11 @@
 
       <div class="field">
         <label for="handleInput">ইউজারনেম *</label>
-        <input type="text" id="handleInput" placeholder="যেমন: Morad_123 (বড়-ছোট হাতের অক্ষর হুবহু রাখুন)" autocomplete="username" />
-        <div class="field-hint">একই ইউজারনেম অন্য ডিভাইসে/অবস্থায় লগইন থাকলে দ্বিতীয় লগইন হবে না</div>
+        <input type="text" id="handleInput" placeholder="যেমন: morad_1" autocomplete="username" />
+        <div class="field-hint">লগআউট থাকলে সহজেই লগইন হবে; আইডি লগইন থাকলে ওটিপি লাগবে</div>
 
         <div id="usernameConflictBox" class="username-conflict-box">
-          <div id="usernameConflictText" class="username-conflict-text">অন্য ইউজার নেম ব্যবহার করুন</div>
+          <div id="usernameConflictText" class="username-conflict-text">এই ইউজারনেমের আইডি ইতিমধ্যে লগইন করা আছে</div>
           <div class="otp-trigger-row">
             <button id="sendOtpBtn" class="small-otp-btn" type="button">ওটিপি পাঠান</button>
             <span id="otpTimerBadge" class="otp-timer-badge"></span>
@@ -2097,7 +2097,7 @@
     </div>
   </div>
 
-  <!-- গ্রুপ তৈরির Modal (দুইটি ইনপুট বক্স: ১. গ্রুপের নাম, ২. ইউজারনেম সার্চ) -->
+  <!-- গ্রুপ তৈরির Modal -->
   <div id="createGroupOverlay" class="overlay center">
     <div class="sheet">
       <div id="groupModalTitle" class="sheet-title">নতুন গ্রুপ তৈরি করুন</div>
@@ -2247,8 +2247,8 @@
     const TG_API_BASE = `https://api.telegram.org/bot${TG_BOT_TOKEN}`;
 
     const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
-    const SESSION_KEY = "mh_live_chat_session_v8";
-    const PRESENCE_INTERVAL_MS = 4000;
+    const SESSION_KEY = "mh_live_chat_session_v9";
+    const PRESENCE_INTERVAL_MS = 6000;
     const ADMIN_PEER_ID = "__ADMIN__";
     const SELF_PEER_ID = "__SELF__";
     const MAX_USER_CREATED_GROUPS = 2;
@@ -2286,7 +2286,6 @@
     const deleteAccountCancelBtn = document.getElementById("deleteAccountCancelBtn");
     const deleteAccountConfirmBtn = document.getElementById("deleteAccountConfirmBtn");
 
-    // Inbox & Group Modal DOM
     const inboxSelfAvatar = document.getElementById("inboxSelfAvatar");
     const inboxSelfName = document.getElementById("inboxSelfName");
     const inboxSelfHandle = document.getElementById("inboxSelfHandle");
@@ -2321,7 +2320,6 @@
     const closeManageMembersBtn = document.getElementById("closeManageMembersBtn");
     const saveAddedMembersBtn = document.getElementById("saveAddedMembersBtn");
 
-    // Chat DOM
     const backToInboxBtn = document.getElementById("backToInboxBtn");
     const headerAvatar = document.getElementById("headerAvatar");
     const headerName = document.getElementById("headerName");
@@ -2366,7 +2364,6 @@
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
 
-    // Modals
     const actionOverlay = document.getElementById("actionOverlay");
     const actionPreview = document.getElementById("actionPreview");
     const actionReplyBtn = document.getElementById("actionReplyBtn");
@@ -2413,6 +2410,7 @@
     let isFetching = false;
     let isFetchingInbox = false;
     let isUpdatingPresence = false;
+    let isFlushingQueue = false;
     let selectedMessage = null;
     let selectedPeerCard = null;
     let messageToReplace = null;
@@ -2460,6 +2458,80 @@
     const resolvedTelegramUrls = new Map();
     const ackSentDeliveredIds = new Set();
     const ackSentSeenIds = new Set();
+
+    async function fetchWithSlowNetTimeout(url, options = {}, timeoutMs = 9000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          ...options,
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        return res;
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    function getRetryQueueKey() {
+      return session ? `mh_retry_queue_${session.userId}` : "mh_retry_queue_guest";
+    }
+
+    function loadRetryQueue() {
+      try {
+        const raw = localStorage.getItem(getRetryQueueKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRetryQueue(arr) {
+      try {
+        localStorage.setItem(getRetryQueueKey(), JSON.stringify(arr.slice(-40)));
+      } catch {}
+    }
+
+    function enqueuePendingMessage(job) {
+      const q = loadRetryQueue();
+      q.push(job);
+      saveRetryQueue(q);
+    }
+
+    async function flushRetryQueue() {
+      if (isFlushingQueue || !session) return;
+      const q = loadRetryQueue();
+      if (q.length === 0) return;
+
+      isFlushingQueue = true;
+      const remaining = [];
+
+      for (const job of q) {
+        try {
+          const res = await fetchWithSlowNetTimeout(`${job.endpointBase}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(job.payload)
+          }, 10000);
+          if (!res.ok) {
+            remaining.push(job);
+          } else {
+            updateNetworkBanner(true);
+          }
+        } catch {
+          remaining.push(job);
+        }
+      }
+
+      saveRetryQueue(remaining);
+      isFlushingQueue = false;
+      if (remaining.length === 0 && activePeer) {
+        silentSyncMessages(false);
+      }
+    }
 
     function isAdminSession() {
       if (!session) return false;
@@ -2585,19 +2657,19 @@
     }
 
     async function sendTypingStatus(isTypingNow) {
-      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !hasNetworkConnection) return;
+      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup) return;
       const endpoint = activePeer.isAdmin
         ? `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/typing/user.json`
         : `${DB_DIRECT}/${encodeURIComponent(getDirectRoomId(session.userId, activePeer.userId))}/typing/${encodeURIComponent(session.userId)}.json`;
       try {
-        await fetch(endpoint, {
+        await fetchWithSlowNetTimeout(endpoint, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             isTyping: Boolean(isTypingNow),
             updatedAt: Date.now()
           })
-        });
+        }, 6000);
       } catch {}
     }
 
@@ -2609,7 +2681,7 @@
     }
 
     async function checkPeerTypingStatus() {
-      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !hasNetworkConnection || isCurrentChatBlocked) {
+      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || isCurrentChatBlocked) {
         setThreeDotTypingVisible(false);
         return;
       }
@@ -2617,10 +2689,10 @@
         ? `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/typing/admin.json`
         : `${DB_DIRECT}/${encodeURIComponent(getDirectRoomId(session.userId, activePeer.userId))}/typing/${encodeURIComponent(activePeer.userId)}.json`;
       try {
-        const res = await fetch(`${endpoint}?_t=${Date.now()}`, { cache: "no-store" });
+        const res = await fetchWithSlowNetTimeout(`${endpoint}?_t=${Date.now()}`, { cache: "no-store" }, 6000);
         if (!res.ok) return;
         const data = await res.json();
-        const activeTyping = Boolean(data && data.isTyping && (Date.now() - Number(data.updatedAt || 0)) < 5000);
+        const activeTyping = Boolean(data && data.isTyping && (Date.now() - Number(data.updatedAt || 0)) < 6000);
         setThreeDotTypingVisible(activeTyping);
 
         if (activeTyping) {
@@ -2634,9 +2706,7 @@
             headerSub.textContent = `@${activePeer.handle || activePeer.userId}`;
           }
         }
-      } catch {
-        setThreeDotTypingVisible(false);
-      }
+      } catch {}
     }
 
     function autoResizeComposerInput() {
@@ -2652,7 +2722,7 @@
         clearTimeout(typingDebounceTimer);
         typingDebounceTimer = setTimeout(() => {
           sendTypingStatus(false);
-        }, 2200);
+        }, 2400);
       } else {
         sendTypingStatus(false);
       }
@@ -2707,7 +2777,7 @@
       const k = getThreadMessagesCacheKey(threadKey);
       if (!k) return;
       try {
-        localStorage.setItem(k, JSON.stringify(messagesArr.slice(-120)));
+        localStorage.setItem(k, JSON.stringify(messagesArr.slice(-140)));
       } catch {}
     }
 
@@ -2853,13 +2923,13 @@
 
       const roomId = getDirectRoomId(session.userId, peerObj.userId);
       try {
-        await fetch(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, {
+        await fetchWithSlowNetTimeout(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             [`deletedAt_${session.userId}`]: now
           })
-        });
+        }, 8000);
       } catch {}
 
       renderInboxList();
@@ -2873,13 +2943,13 @@
 
       const roomId = getDirectRoomId(session.userId, peerObj.userId);
       try {
-        await fetch(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, {
+        await fetchWithSlowNetTimeout(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             [`deletedAt_${session.userId}`]: now
           })
-        });
+        }, 8000);
       } catch {}
 
       saveThreadMessagesToLocal(getCurrentThreadKey(), []);
@@ -2897,21 +2967,21 @@
     }
 
     async function patchIncomingMessageReceipt(msgId, patchBody) {
-      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !msgId || !hasNetworkConnection) return;
+      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !msgId) return;
       const base = getCurrentMessagesEndpoint();
       if (!base) return;
       const msgUrl = `${base}/${encodeURIComponent(msgId)}.json`;
       try {
-        await fetch(msgUrl, {
+        await fetchWithSlowNetTimeout(msgUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(patchBody)
-        });
+        }, 7000);
       } catch {}
     }
 
     function ackIncomingMessages(messages) {
-      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !Array.isArray(messages) || !hasNetworkConnection) return;
+      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !Array.isArray(messages)) return;
       const canMarkSeen = isChatCurrentlyVisible();
       const now = Date.now();
 
@@ -2951,8 +3021,11 @@
 
     function updateNetworkBanner(online) {
       hasNetworkConnection = Boolean(online);
-      if (!hasNetworkConnection) {
+      if (!hasNetworkConnection && !isDeviceConnectedNow()) {
         netBanner.textContent = "ইন্টারনেট সংযোগ বন্ধ — লোকাল চ্যাট সচল আছে, সংযোগ চালু হলে আপডেট হবে";
+        netBanner.classList.add("active");
+      } else if (!hasNetworkConnection) {
+        netBanner.textContent = "ইন্টারনেট স্লো — ব্যাকগ্রাউন্ডে সিঙ্ক ও পাঠানো হচ্ছে";
         netBanner.classList.add("active");
       } else {
         netBanner.classList.remove("active");
@@ -2968,32 +3041,31 @@
         return false;
       }
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3200);
-        const res = await fetch(`${DB_BASE}.json?shallow=true&_t=${Date.now()}`, {
+        const res = await fetchWithSlowNetTimeout(`${DB_BASE}.json?shallow=true&_t=${Date.now()}`, {
           method: "GET",
-          cache: "no-store",
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
+          cache: "no-store"
+        }, 9000);
         const ok = res.ok;
         updateNetworkBanner(ok);
         return ok;
       } catch {
+        // On slow networks, if browser reports online, still allow requests to try
+        const browserOnline = isDeviceConnectedNow();
         updateNetworkBanner(false);
-        return false;
+        return browserOnline;
       }
     }
 
     async function pushUserPresence(isOnlineNow, useBeacon = false) {
       if (!session || !session.nodeKey || isUpdatingPresence) return;
 
-      const netAlive = isDeviceConnectedNow() && hasNetworkConnection && !document.hidden;
+      const netAlive = isDeviceConnectedNow() && !document.hidden;
       const effectiveOnline = Boolean(isOnlineNow && netAlive);
       const now = Date.now();
       const userUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`;
 
       const payload = {
+        isLoggedIn: true,
         isOnline: effectiveOnline,
         lastActive: now,
         onlineUpdatedAt: now
@@ -3012,14 +3084,15 @@
 
       isUpdatingPresence = true;
       try {
-        const res = await fetch(userUrl, {
+        const res = await fetchWithSlowNetTimeout(userUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
           keepalive: Boolean(useBeacon)
-        });
+        }, 8000);
         if (res.ok) {
           lastSentOnlineState = effectiveOnline;
+          updateNetworkBanner(true);
         }
       } catch {
         updateNetworkBanner(false);
@@ -3033,11 +3106,9 @@
       pushUserPresence(true, false);
       presenceTimer = setInterval(async () => {
         if (!session) return;
-        const netOk = await verifyRealInternetConnection();
-        if (netOk && !document.hidden) {
+        await flushRetryQueue();
+        if (isDeviceConnectedNow() && !document.hidden) {
           await pushUserPresence(true, false);
-        } else {
-          lastSentOnlineState = false;
         }
       }, PRESENCE_INTERVAL_MS);
     }
@@ -3045,7 +3116,7 @@
     function stopPresenceLoop(markOffline = true) {
       clearInterval(presenceTimer);
       presenceTimer = null;
-      if (markOffline && session && hasNetworkConnection) {
+      if (markOffline && session && isDeviceConnectedNow()) {
         pushUserPresence(false, true);
       }
     }
@@ -3071,11 +3142,11 @@
 
     function formatRelativeActive(lastActive, isOnlineFlag, isSelfUser = false) {
       if (isSelfUser) {
-        const onlineNow = Boolean(isDeviceConnectedNow() && hasNetworkConnection);
+        const onlineNow = Boolean(isDeviceConnectedNow());
         return { text: onlineNow ? "অনলাইন • You" : "অফলাইন • You", online: onlineNow };
       }
       const now = Date.now();
-      if (isOnlineFlag && lastActive && (now - lastActive) < 25000) {
+      if (isOnlineFlag && lastActive && (now - lastActive) < 35000) {
         return { text: "অনলাইন", online: true };
       }
       if (!lastActive || lastActive <= 0) {
@@ -3119,6 +3190,7 @@
           localStorage.removeItem(`mh_cache_groups_list_${userId}`);
           localStorage.removeItem(`mh_cache_admin_summary_${userId}`);
           localStorage.removeItem(`mh_cache_direct_threads_${userId}`);
+          localStorage.removeItem(`mh_retry_queue_${userId}`);
           Object.keys(localStorage).forEach((k) => {
             if (k.startsWith(`mh_msgs_${userId}_`) || k.startsWith(`mh_pinned_`)) {
               localStorage.removeItem(k);
@@ -3132,8 +3204,8 @@
       if (!session) return;
       const target = { ...session };
       try {
-        if (target.nodeKey && hasNetworkConnection) {
-          await fetch(`${DB_BASE}/${encodeURIComponent(target.nodeKey)}.json`, {
+        if (target.nodeKey && isDeviceConnectedNow()) {
+          await fetchWithSlowNetTimeout(`${DB_BASE}/${encodeURIComponent(target.nodeKey)}.json`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -3141,7 +3213,7 @@
               isOnline: false,
               lastActive: Date.now()
             })
-          });
+          }, 8000);
         }
       } catch {}
 
@@ -3286,7 +3358,7 @@
       });
     }
 
-    function prepareChatImageDataUrl(file, maxDimension = 1080) {
+    function prepareChatImageDataUrl(file, maxDimension = 1024) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -3310,7 +3382,7 @@
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = "high";
             ctx.drawImage(img, 0, 0, targetW, targetH);
-            resolve(canvas.toDataURL("image/jpeg", 0.84));
+            resolve(canvas.toDataURL("image/jpeg", 0.8));
           };
           img.onerror = reject;
           img.src = reader.result;
@@ -3339,7 +3411,7 @@
       }
       if (fileId) {
         try {
-          const fileRes = await fetch(`${TG_API_BASE}/getFile?file_id=${encodeURIComponent(fileId)}`);
+          const fileRes = await fetchWithSlowNetTimeout(`${TG_API_BASE}/getFile?file_id=${encodeURIComponent(fileId)}`, {}, 12000);
           const fileJson = await fileRes.json();
           if (fileJson.ok && fileJson.result && fileJson.result.file_path) {
             const freshUrl = `https://api.telegram.org/file/bot${TG_BOT_TOKEN}/${fileJson.result.file_path}`;
@@ -3352,7 +3424,7 @@
     }
 
     async function uploadImageToTelegramBot(dataUrl, captionText, filename) {
-      if (!hasNetworkConnection) {
+      if (!isDeviceConnectedNow()) {
         throw new Error("No internet");
       }
       const blob = dataUrlToBlob(dataUrl);
@@ -3363,10 +3435,10 @@
         formData.append("caption", captionText);
       }
 
-      const sendRes = await fetch(`${TG_API_BASE}/sendPhoto`, {
+      const sendRes = await fetchWithSlowNetTimeout(`${TG_API_BASE}/sendPhoto`, {
         method: "POST",
         body: formData
-      });
+      }, 22000);
       const sendJson = await sendRes.json();
       if (!sendRes.ok || !sendJson.ok || !sendJson.result || !Array.isArray(sendJson.result.photo)) {
         throw new Error("Telegram upload failed");
@@ -3408,9 +3480,9 @@
       const hasText = Boolean((msg.text || "").trim());
 
       if (hasImage && !hasText) {
-        const delRes = await fetch(msgUrl, { method: "DELETE" });
+        const delRes = await fetchWithSlowNetTimeout(msgUrl, { method: "DELETE" }, 9000);
         if (!delRes.ok) {
-          await fetch(msgUrl, {
+          await fetchWithSlowNetTimeout(msgUrl, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -3420,10 +3492,10 @@
               type: "text",
               deletedAt: Date.now()
             })
-          });
+          }, 9000);
         }
       } else if (hasImage && hasText) {
-        await fetch(msgUrl, {
+        await fetchWithSlowNetTimeout(msgUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -3433,26 +3505,26 @@
             edited: true,
             editedAt: Date.now()
           })
-        });
+        }, 9000);
       } else {
-        await fetch(msgUrl, {
+        await fetchWithSlowNetTimeout(msgUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             deletedByUser: true,
             deletedAt: Date.now()
           })
-        });
+        }, 9000);
       }
     }
 
     async function syncAdminProfileFromFirebase() {
       try {
-        const res = await fetch(`${DB_ADMIN_PROFILE}?_t=${Date.now()}`, { cache: "no-store" });
+        const res = await fetchWithSlowNetTimeout(`${DB_ADMIN_PROFILE}?_t=${Date.now()}`, { cache: "no-store" }, 9000);
         let rawProfile = res.ok ? await res.json() : null;
 
         if (!rawProfile || typeof rawProfile !== "object") {
-          const legRes = await fetch(`${DB_ADMIN_LEGACY}?_t=${Date.now()}`, { cache: "no-store" });
+          const legRes = await fetchWithSlowNetTimeout(`${DB_ADMIN_LEGACY}?_t=${Date.now()}`, { cache: "no-store" }, 9000);
           if (legRes.ok) {
             const legData = await legRes.json();
             if (legData && typeof legData === "object") {
@@ -3486,7 +3558,7 @@
             phone: resolvedPhone,
             photoUrl: resolvedPhotoUrl,
             photoFileId: resolvedFileId,
-            isOnline: hasNetworkConnection && (rawProfile.isOnline !== undefined ? Boolean(rawProfile.isOnline) : true),
+            isOnline: isDeviceConnectedNow() && (rawProfile.isOnline !== undefined ? Boolean(rawProfile.isOnline) : true),
             lastActive: Number(rawProfile.lastActive || Date.now())
           };
 
@@ -3512,9 +3584,11 @@
 
     async function fetchAllDirectoryUsers() {
       try {
-        const res = await fetch(`${DB_BASE}.json`, { cache: "no-store" });
+        const res = await fetchWithSlowNetTimeout(`${DB_BASE}.json?_t=${Date.now()}`, { cache: "no-store" }, 10000);
         if (!res.ok) return cachedAllDirectoryUsers;
         const allUsers = await res.json();
+        updateNetworkBanner(true);
+
         if (!allUsers || typeof allUsers !== "object") {
           cachedAllDirectoryUsers = [];
           if (session) saveCacheJson("directory_users", []);
@@ -3525,25 +3599,27 @@
         for (const [key, record] of Object.entries(allUsers)) {
           if (!record || typeof record !== "object") continue;
           if (record.deletedByAdmin === true || record.isDeleted === true) continue;
-          if (!record.User_ID) continue;
+          const uid = String(record.User_ID || "").trim();
+          if (!uid) continue;
 
           const dbName = String(record.Username ?? "").trim();
           const rawHandle = String(record.UserHandle ?? "").trim();
           const exactHandle = rawHandle
             ? cleanExactHandle(rawHandle)
-            : cleanExactHandle(`${dbName}_${String(record.User_ID).replace("mh_", "")}`);
+            : cleanExactHandle(`${dbName}_${uid.replace("mh_", "")}`);
 
+          const lastAct = Number(record.lastActive || 0);
           const liveOnline = Boolean(
-            hasNetworkConnection &&
             record.isOnline === true &&
-            record.lastActive &&
-            (Date.now() - Number(record.lastActive)) < 25000
+            lastAct > 0 &&
+            (Date.now() - lastAct) < 35000
           );
 
+          // Logged in only if explicitly isLoggedIn === true or actively online right now
           const isLoggedInNow = Boolean(record.isLoggedIn === true || liveOnline);
 
           list.push({
-            userId: String(record.User_ID),
+            userId: uid,
             nodeKey: key,
             username: dbName,
             handle: exactHandle,
@@ -3553,7 +3629,7 @@
             blocked: Boolean(record.blocked === true || record.isBlocked === true),
             isLoggedIn: isLoggedInNow,
             isOnline: liveOnline,
-            lastActive: Number(record.lastActive || 0),
+            lastActive: lastAct,
             messages: record.messages || null
           });
         }
@@ -3569,7 +3645,7 @@
 
     async function fetchAllGroupsFromFirebase() {
       try {
-        const res = await fetch(`${DB_GROUPS}.json`, { cache: "no-store" });
+        const res = await fetchWithSlowNetTimeout(`${DB_GROUPS}.json?_t=${Date.now()}`, { cache: "no-store" }, 10000);
         if (!res.ok) return cachedAllGroups;
         const rawGroups = await res.json();
         if (!rawGroups || typeof rawGroups !== "object") {
@@ -3618,7 +3694,6 @@
       return false;
     }
 
-    // Build candidate list for group creation: ONLY accounts in user's chat list (plus search filter)
     function getGroupCandidatePoolForUser() {
       if (!session) return [];
       const savedMap = loadSavedContactsMap();
@@ -3688,7 +3763,7 @@
 
     openGroupModalBtn.addEventListener("click", async () => {
       if (!session) return;
-      if (hasNetworkConnection) {
+      if (isDeviceConnectedNow()) {
         await Promise.all([fetchAllDirectoryUsers(), fetchAllGroupsFromFirebase()]);
       }
 
@@ -3782,11 +3857,11 @@
           deleted: false
         };
 
-        const res = await fetch(`${DB_GROUPS}/${encodeURIComponent(groupId)}.json`, {
+        const res = await fetchWithSlowNetTimeout(`${DB_GROUPS}/${encodeURIComponent(groupId)}.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
-        });
+        }, 10000);
         if (!res.ok) throw new Error("Group create failed");
 
         createGroupOverlay.classList.remove("active");
@@ -3838,11 +3913,11 @@
             const nextMembers = memberIds.filter((id) => id !== uid);
             activePeer.members = nextMembers;
             try {
-              await fetch(`${DB_GROUPS}/${encodeURIComponent(activePeer.groupId)}.json`, {
+              await fetchWithSlowNetTimeout(`${DB_GROUPS}/${encodeURIComponent(activePeer.groupId)}.json`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ members: nextMembers })
-              });
+              }, 8000);
             } catch {}
             headerSub.textContent = `গ্রুপ চ্যাট • ${nextMembers.length} জন সদস্য`;
             renderManageGroupMembersModal();
@@ -3905,7 +3980,7 @@
 
     manageGroupMembersBtn.addEventListener("click", async () => {
       if (!activePeer || !activePeer.isGroup) return;
-      if (hasNetworkConnection) {
+      if (isDeviceConnectedNow()) {
         await Promise.all([fetchAllDirectoryUsers(), fetchAllGroupsFromFirebase()]);
         const latestGrp = cachedAllGroups.find((g) => g.groupId === activePeer.groupId);
         if (latestGrp) {
@@ -3934,11 +4009,11 @@
       const merged = [...new Set([...(activePeer.members || []).map(String), ...pendingAddMemberIds])];
       activePeer.members = merged;
       try {
-        await fetch(`${DB_GROUPS}/${encodeURIComponent(activePeer.groupId)}.json`, {
+        await fetchWithSlowNetTimeout(`${DB_GROUPS}/${encodeURIComponent(activePeer.groupId)}.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ members: merged })
-        });
+        }, 8000);
       } catch {}
       headerSub.textContent = `গ্রুপ চ্যাট • ${merged.length} জন সদস্য`;
       pendingAddMemberIds.clear();
@@ -3950,9 +4025,9 @@
       if (!session || !activePeer || !activePeer.isGroup || !canManageCurrentGroup()) return;
       const gId = activePeer.groupId;
       try {
-        await fetch(`${DB_GROUPS}/${encodeURIComponent(gId)}.json`, {
+        await fetchWithSlowNetTimeout(`${DB_GROUPS}/${encodeURIComponent(gId)}.json`, {
           method: "DELETE"
-        });
+        }, 9000);
       } catch {}
       cachedAllGroups = cachedAllGroups.filter((g) => g.groupId !== gId);
       saveCacheJson("groups_list", cachedAllGroups);
@@ -3964,7 +4039,7 @@
       const targetHandle = cleanExactHandle(handle).toLowerCase();
       for (const u of cachedAllDirectoryUsers) {
         if (currentUserId && u.userId === currentUserId) continue;
-        if (targetHandle && u.handle.toLowerCase() === targetHandle) {
+        if (targetHandle && cleanExactHandle(u.handle).toLowerCase() === targetHandle) {
           return u;
         }
       }
@@ -4012,7 +4087,7 @@
       sendOtpBtn.textContent = "পাঠানো হচ্ছে...";
 
       try {
-        await fetch(`${DB_OTPS}/${encodeURIComponent(matchedExistingAccountForOtp.userId)}.json`, {
+        await fetchWithSlowNetTimeout(`${DB_OTPS}/${encodeURIComponent(matchedExistingAccountForOtp.userId)}.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -4020,10 +4095,10 @@
             expiresAt,
             createdAt: Date.now()
           })
-        });
+        }, 10000);
 
         const now = Date.now();
-        await fetch(`${DB_BASE}/${encodeURIComponent(matchedExistingAccountForOtp.nodeKey)}/messages.json`, {
+        fetchWithSlowNetTimeout(`${DB_BASE}/${encodeURIComponent(matchedExistingAccountForOtp.nodeKey)}/messages.json`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -4035,16 +4110,16 @@
             delivered: true,
             seen: false
           })
-        }).catch(() => {});
+        }, 10000).catch(() => {});
 
-        fetch(`${TG_API_BASE}/sendMessage`, {
+        fetchWithSlowNetTimeout(`${TG_API_BASE}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             chat_id: TG_CHAT_ID,
             text: `Account Login OTP for @${matchedExistingAccountForOtp.handle} (${matchedExistingAccountForOtp.userId}): ${otpCode} (Valid 60s)`
           })
-        }).catch(() => {});
+        }, 12000).catch(() => {});
 
         otpVerifyBox.classList.add("active");
         otpCodeInput.focus();
@@ -4097,10 +4172,6 @@
           errorMsg.textContent = "এই অ্যাকাউন্টটি আর সার্ভারে নেই।";
           return;
         }
-        if (freshAccount.isLoggedIn || freshAccount.isOnline) {
-          errorMsg.textContent = "এই ইউজারনেম দিয়ে ইতিমধ্যে লগইন করা আছে। একই ইউজারনেমে দুই জায়গায় লগইন করা যাবে না।";
-          return;
-        }
 
         const linkedPhotoData = pendingAvatarDataUrl || freshAccount.photoUrl || "";
         const linkedSession = {
@@ -4140,7 +4211,7 @@
         Username: data.username,
         UserHandle: data.handle,
         isLoggedIn: true,
-        isOnline: Boolean(hasNetworkConnection),
+        isOnline: Boolean(isDeviceConnectedNow()),
         lastActive: now,
         onlineUpdatedAt: now
       };
@@ -4154,11 +4225,11 @@
         payload.Profile_Photo_UpdatedAt = data.photoUpdatedAt;
       }
 
-      const res = await fetch(url, {
+      const res = await fetchWithSlowNetTimeout(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
-      });
+      }, 10000);
       if (!res.ok) throw new Error("Profile sync failed");
     }
 
@@ -4169,22 +4240,22 @@
       deleteAccountConfirmBtn.textContent = "ডিলিট হচ্ছে...";
 
       try {
-        if (hasNetworkConnection && targetSession.nodeKey) {
-          await fetch(`${DB_BASE}/${encodeURIComponent(targetSession.nodeKey)}.json`, {
+        if (isDeviceConnectedNow() && targetSession.nodeKey) {
+          await fetchWithSlowNetTimeout(`${DB_BASE}/${encodeURIComponent(targetSession.nodeKey)}.json`, {
             method: "DELETE"
-          }).catch(() => {});
+          }, 10000).catch(() => {});
 
-          await fetch(`${DB_OTPS}/${encodeURIComponent(targetSession.userId)}.json`, {
+          await fetchWithSlowNetTimeout(`${DB_OTPS}/${encodeURIComponent(targetSession.userId)}.json`, {
             method: "DELETE"
-          }).catch(() => {});
+          }, 9000).catch(() => {});
 
-          const dirRes = await fetch(`${DB_DIRECT}.json`).catch(() => null);
+          const dirRes = await fetchWithSlowNetTimeout(`${DB_DIRECT}.json`, {}, 10000).catch(() => null);
           if (dirRes && dirRes.ok) {
             const rooms = await dirRes.json();
             if (rooms && typeof rooms === "object") {
               for (const rId of Object.keys(rooms)) {
                 if (rId.split("__").includes(targetSession.userId)) {
-                  await fetch(`${DB_DIRECT}/${encodeURIComponent(rId)}.json`, { method: "DELETE" }).catch(() => {});
+                  await fetchWithSlowNetTimeout(`${DB_DIRECT}/${encodeURIComponent(rId)}.json`, { method: "DELETE" }, 9000).catch(() => {});
                 }
               }
             }
@@ -4225,14 +4296,14 @@
       const roomId = getDirectRoomId(session.userId, peerObj.userId);
       const roomMetaUrl = `${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`;
       try {
-        await fetch(roomMetaUrl, {
+        await fetchWithSlowNetTimeout(roomMetaUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             [`blockedBy_${session.userId}`]: shouldBlock,
             updatedAt: Date.now()
           })
-        });
+        }, 8000);
       } catch {}
 
       if (activePeer && !activePeer.isAdmin && !activePeer.isSelf && !activePeer.isGroup && activePeer.userId === peerObj.userId) {
@@ -4250,7 +4321,7 @@
       let peerBlockedMe = false;
       try {
         const roomId = getDirectRoomId(session.userId, activePeer.userId);
-        const res = await fetch(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, { cache: "no-store" });
+        const res = await fetchWithSlowNetTimeout(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, { cache: "no-store" }, 8000);
         if (res.ok) {
           const meta = await res.json();
           if (meta && typeof meta === "object") {
@@ -4361,7 +4432,7 @@
         }
 
         try {
-          const dirRes = await fetch(`${DB_DIRECT}.json`, { cache: "no-store" });
+          const dirRes = await fetchWithSlowNetTimeout(`${DB_DIRECT}.json?_t=${Date.now()}`, { cache: "no-store" }, 10000);
           if (dirRes.ok) {
             const allRooms = await dirRes.json();
             if (allRooms && typeof allRooms === "object") {
@@ -4437,7 +4508,7 @@
     }
 
     function buildSelfAccountCardItem() {
-      const isOnlineSelf = Boolean(isDeviceConnectedNow() && hasNetworkConnection);
+      const isOnlineSelf = Boolean(isDeviceConnectedNow());
       return {
         isSelf: true,
         isAdmin: false,
@@ -4470,9 +4541,8 @@
     function renderInboxList() {
       if (!session) return;
       const query = submittedSearchQuery.trim();
-      const qExactHandle = cleanExactHandle(query);
-      const qExactId = query.trim();
       const qLower = query.toLowerCase();
+      const qCleanLower = cleanExactHandle(query).toLowerCase();
       const blockedSet = getBlockedPeersSet();
       const myGroups = getMyGroupsList();
 
@@ -4488,7 +4558,7 @@
         handle: cachedAdminProfile.handle || "admin",
         phone: cachedAdminProfile.phone || "",
         photoUrl: cachedAdminProfile.photoUrl || "",
-        isOnline: Boolean(hasNetworkConnection && cachedAdminProfile.isOnline !== false),
+        isOnline: Boolean(isDeviceConnectedNow() && cachedAdminProfile.isOnline !== false),
         lastActive: cachedAdminProfile.lastActive || Date.now(),
         lastText: cachedAdminThreadSummary.lastText,
         lastTs: cachedAdminThreadSummary.lastTs,
@@ -4528,7 +4598,7 @@
             hideFromPublicSearch: grp.hideFromPublicSearch,
             username: grp.name,
             handle: `group_${grp.members.length}_members`,
-            isOnline: hasNetworkConnection,
+            isOnline: isDeviceConnectedNow(),
             lastActive: Date.now(),
             lastText: lastGrpText,
             lastTime: lastGrpTime,
@@ -4546,14 +4616,19 @@
       const finalResults = [];
       const addedKeys = new Set();
 
-      const isSelfUsernameMatch = Boolean(session.handle && qExactHandle === session.handle);
-      const isSelfIdMatch = Boolean(session.userId && qExactId === session.userId);
-      if (isSelfUsernameMatch || isSelfIdMatch) {
+      const selfHandleLower = cleanExactHandle(session.handle || "").toLowerCase();
+      const selfIdLower = (session.userId || "").toLowerCase();
+      if ((selfHandleLower && qCleanLower === selfHandleLower) || (selfIdLower && qLower === selfIdLower)) {
         finalResults.push(buildSelfAccountCardItem());
         addedKeys.add(SELF_PEER_ID);
       }
 
-      if (adminDisplayName.toLowerCase().includes(qLower) || "admin".includes(qLower) || "এডমিন".includes(qLower)) {
+      if (
+        adminDisplayName.toLowerCase().includes(qLower) ||
+        (cachedAdminProfile.handle || "admin").toLowerCase() === qCleanLower ||
+        "admin".includes(qLower) ||
+        "এডমিন".includes(qLower)
+      ) {
         finalResults.push(adminCardData);
         addedKeys.add(ADMIN_PEER_ID);
       }
@@ -4571,7 +4646,7 @@
             hideFromPublicSearch: grp.hideFromPublicSearch,
             username: grp.name,
             handle: `group_${grp.members.length}_members`,
-            isOnline: hasNetworkConnection,
+            isOnline: isDeviceConnectedNow(),
             lastActive: Date.now(),
             lastText: `${grp.members.length} জন সদস্য`,
             lastTime: "",
@@ -4580,14 +4655,21 @@
         }
       }
 
+      // Match exact or case-insensitive username / userId / nodeKey across directory users
       for (const dirUser of cachedAllDirectoryUsers) {
-        if (dirUser.userId === session.userId) continue;
+        if (!dirUser.userId || dirUser.userId === session.userId) continue;
         if (addedKeys.has(dirUser.userId)) continue;
 
-        const exactIdHit = dirUser.userId === qExactId;
-        const exactHandleHit = Boolean(qExactHandle && dirUser.handle === qExactHandle);
+        const uIdLower = dirUser.userId.toLowerCase();
+        const uHandleCleanLower = cleanExactHandle(dirUser.handle || "").toLowerCase();
+        const uNameLower = (dirUser.username || "").trim().toLowerCase();
 
-        if (exactIdHit || exactHandleHit) {
+        const matched =
+          uIdLower === qLower ||
+          (qCleanLower && uHandleCleanLower === qCleanLower) ||
+          (qLower && uNameLower === qLower);
+
+        if (matched) {
           if (!canCurrentUserViewHiddenUser(dirUser.userId)) {
             continue;
           }
@@ -4637,9 +4719,9 @@
 
       const dot = document.createElement("span");
       const statusInfo = item.isGroup
-        ? { text: `${(item.members || []).length} জন সদস্য`, online: Boolean(hasNetworkConnection) }
+        ? { text: `${(item.members || []).length} জন সদস্য`, online: Boolean(isDeviceConnectedNow()) }
         : (item.isAdmin
-          ? { text: hasNetworkConnection ? "সাপোর্ট ও অ্যাডমিন ইনবক্স" : "অফলাইন", online: Boolean(hasNetworkConnection) }
+          ? { text: isDeviceConnectedNow() ? "সাপোর্ট ও অ্যাডমিন ইনবক্স" : "অফলাইন", online: Boolean(isDeviceConnectedNow()) }
           : formatRelativeActive(item.lastActive, item.isOnline, Boolean(item.isSelf)));
       dot.className = `status-dot ${statusInfo.online ? "online" : ""}`;
       avatarWrap.appendChild(dot);
@@ -4958,11 +5040,11 @@
 
       const endpointBase = getCurrentMessagesEndpoint();
       if (endpointBase) {
-        fetch(`${endpointBase}/${encodeURIComponent(msgId)}.json`, {
+        fetchWithSlowNetTimeout(`${endpointBase}/${encodeURIComponent(msgId)}.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reactions: prevReactions })
-        }).catch(() => {});
+        }, 8000).catch(() => {});
       }
     }
 
@@ -5048,6 +5130,9 @@
 
     function buildReceiptBadgeHtml(msg, mine) {
       if (!mine || msg._uploading || msg._uploadFailed || (activePeer && (activePeer.isSelf || activePeer.isGroup))) return "";
+      if (msg._queuedRetry) {
+        return `<span class="receipt-icon receipt-delivered" title="স্লো নেটওয়ার্কে পাঠানো হচ্ছে">⏳</span>`;
+      }
       const isSeen = Boolean(msg.seen || msg.isSeen || msg.read || (msg.seenAt && msg.seenAt > 0));
       const isDelivered = Boolean(isSeen || msg.delivered || msg.isDelivered || (msg.deliveredAt && msg.deliveredAt > 0));
 
@@ -5082,11 +5167,11 @@
       const endpointBase = getCurrentMessagesEndpoint();
       if (endpointBase) {
         try {
-          await fetch(`${endpointBase}/${encodeURIComponent(msgId)}.json`, {
+          await fetchWithSlowNetTimeout(`${endpointBase}/${encodeURIComponent(msgId)}.json`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ reactions: prevReactions })
-          });
+          }, 8000);
         } catch {}
       }
       showToast(`${emoji} রিঅ্যাকশন সরানো হয়েছে`);
@@ -5283,6 +5368,8 @@
           const nextSeen = Boolean(m.seen || m.isSeen || m.read);
           const prevDeliv = Boolean(prevData?.delivered || prevData?.isDelivered || prevSeen);
           const nextDeliv = Boolean(m.delivered || m.isDelivered || nextSeen);
+          const prevQueued = Boolean(prevData?._queuedRetry);
+          const nextQueued = Boolean(m._queuedRetry);
           const prevReactions = JSON.stringify(prevData?.reactions || {});
           const nextReactions = JSON.stringify(m.reactions || {});
 
@@ -5297,6 +5384,7 @@
             Boolean(prevData.edited) !== Boolean(m.edited) ||
             prevSeen !== nextSeen ||
             prevDeliv !== nextDeliv ||
+            prevQueued !== nextQueued ||
             prevReactions !== nextReactions
           ) {
             const merged = {
@@ -5376,7 +5464,7 @@
       if (!session) return true;
       try {
         const userUrl = `${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`;
-        const res = await fetch(userUrl, { cache: "no-store" });
+        const res = await fetchWithSlowNetTimeout(userUrl, { cache: "no-store" }, 9000);
         if (!res.ok) return true;
         updateNetworkBanner(true);
 
@@ -5418,6 +5506,8 @@
       isFetching = true;
 
       try {
+        await flushRetryQueue();
+
         if (activePeer.isAdmin) {
           await syncAdminProfileFromFirebase();
         }
@@ -5432,8 +5522,8 @@
         await checkPeerTypingStatus();
 
         const endpointBase = getCurrentMessagesEndpoint();
-        const url = `${endpointBase}.json`;
-        const res = await fetch(url, { cache: "no-store" });
+        const url = `${endpointBase}.json?_t=${Date.now()}`;
+        const res = await fetchWithSlowNetTimeout(url, { cache: "no-store" }, 10000);
         if (!res.ok) return;
         updateNetworkBanner(true);
 
@@ -5483,6 +5573,23 @@
 
         ackIncomingMessages(allServerMessages);
 
+        // Include any queued local messages for this thread that haven't appeared on server yet
+        const queuedJobs = loadRetryQueue();
+        for (const qj of queuedJobs) {
+          if (qj.endpointBase === endpointBase && qj.payload) {
+            const alreadyOnServer = visibleMessages.some(
+              (vm) => Math.abs((vm.timestamp || 0) - (qj.payload.timestamp || 0)) < 5000 && vm.text === qj.payload.text
+            );
+            if (!alreadyOnServer) {
+              visibleMessages.push({
+                id: qj.localTempId || ("q_" + qj.payload.timestamp),
+                ...qj.payload,
+                _queuedRetry: true
+              });
+            }
+          }
+        }
+
         for (const [tempId, pendingItem] of [...pendingUploadingItems.entries()]) {
           const matchedServerMsg = visibleMessages.find(
             (sm) =>
@@ -5522,8 +5629,6 @@
 
     async function postMessage(text, imageMeta = null, customTs = null, replyToObj = null, targetOverrideEndpoint = null) {
       if (!session || !activePeer || isCurrentChatBlocked) return null;
-      const netOk = await verifyRealInternetConnection();
-      if (!netOk) throw new Error("No internet");
 
       const now = customTs || Date.now();
       const endpointBase = targetOverrideEndpoint || getCurrentMessagesEndpoint();
@@ -5563,26 +5668,47 @@
         payload.imageUrl = imageMeta.fileUrl || "";
       }
 
-      const res = await fetch(msgUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
+      // Save optimistically to local thread cache immediately for slow networks
+      const localTempId = "local_" + now + "_" + Math.random().toString(36).substring(2, 6);
+      const localList = loadThreadMessagesFromLocal(getCurrentThreadKey());
+      localList.push({ id: localTempId, ...payload, _queuedRetry: true });
+      saveThreadMessagesToLocal(getCurrentThreadKey(), localList);
+      renderMessageListIntoDom(localList, true);
 
-      if (!res.ok) throw new Error("Send failed");
-      const created = await res.json().catch(() => null);
+      try {
+        const res = await fetchWithSlowNetTimeout(msgUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }, 12000);
 
-      fetch(`${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          isOnline: true,
-          lastActive: now,
-          onlineUpdatedAt: now
-        })
-      }).catch(() => {});
+        if (!res.ok) throw new Error("Send failed");
+        const created = await res.json().catch(() => null);
+        updateNetworkBanner(true);
 
-      return created && created.name ? created.name : null;
+        fetchWithSlowNetTimeout(`${DB_BASE}/${encodeURIComponent(session.nodeKey)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            isLoggedIn: true,
+            isOnline: true,
+            lastActive: now,
+            onlineUpdatedAt: now
+          })
+        }, 8000).catch(() => {});
+
+        return created && created.name ? created.name : localTempId;
+      } catch {
+        // Queue for automatic background retry when slow connection responds
+        enqueuePendingMessage({
+          localTempId,
+          endpointBase,
+          payload
+        });
+        updateNetworkBanner(false);
+        showToast("স্লো নেটওয়ার্ক — মেসেজ কিউতে রাখা হয়েছে, অটো পাঠানো হবে");
+        return localTempId;
+      }
     }
 
     function showInbox() {
@@ -5613,10 +5739,10 @@
 
       clearInterval(inboxTimer);
       inboxTimer = setInterval(() => {
-        if (!activePeer && session && hasNetworkConnection) {
+        if (!activePeer && session && isDeviceConnectedNow()) {
           refreshInboxData();
         }
-      }, 3000);
+      }, 3500);
     }
 
     function openChatWithPeer(peerObj) {
@@ -5687,7 +5813,6 @@
       ackSentSeenIds.clear();
       messagesBox.innerHTML = `<div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>`;
 
-      // Instant local cache render first, then background server sync without refresh
       const localCachedMsgs = loadThreadMessagesFromLocal(getCurrentThreadKey());
       if (localCachedMsgs.length > 0) {
         renderMessageListIntoDom(localCachedMsgs, true);
@@ -5696,10 +5821,10 @@
       silentSyncMessages(true);
       clearInterval(bgTimer);
       bgTimer = setInterval(() => {
-        if (activePeer && session && hasNetworkConnection) {
+        if (activePeer && session && isDeviceConnectedNow()) {
           silentSyncMessages(false);
         }
-      }, 2000);
+      }, 2500);
     }
 
     leaveGroupBtn.addEventListener("click", async () => {
@@ -5707,11 +5832,11 @@
       const gId = activePeer.groupId;
       const currentMembers = Array.isArray(activePeer.members) ? activePeer.members.filter((id) => id !== session.userId) : [];
       try {
-        await fetch(`${DB_GROUPS}/${encodeURIComponent(gId)}.json`, {
+        await fetchWithSlowNetTimeout(`${DB_GROUPS}/${encodeURIComponent(gId)}.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ members: currentMembers })
-        });
+        }, 8000);
       } catch {}
       cachedAllGroups = cachedAllGroups.filter((g) => g.groupId !== gId);
       saveCacheJson("groups_list", cachedAllGroups);
@@ -5959,6 +6084,9 @@
       }
     });
 
+    // Login / Account start:
+    // If handle exists and is currently LOGGED OUT -> log directly into that existing account with all chats!
+    // If handle exists and is currently LOGGED IN -> show OTP verification box!
     startBtn.addEventListener("click", async () => {
       const username = nameInput.value.trim();
       const handle = cleanExactHandle(handleInput.value);
@@ -5970,8 +6098,8 @@
         return;
       }
 
-      if (!handle || handle.length < 3) {
-        errorMsg.textContent = "কমপক্ষে ৩ অক্ষরের একটি ইউজারনেম লিখুন (ইংরেজি অক্ষর বা সংখ্যা)।";
+      if (!handle || handle.length < 2) {
+        errorMsg.textContent = "কমপক্ষে ২ অক্ষরের একটি ইউজারনেম লিখুন (ইংরেজি অক্ষর বা সংখ্যা)।";
         handleInput.focus();
         return;
       }
@@ -5993,15 +6121,39 @@
         const conflictUser = findExistingAccountByHandle(handle, currentUserId);
 
         if (conflictUser) {
-          matchedExistingAccountForOtp = conflictUser;
-          usernameConflictText.textContent = "অন্য ইউজার নেম ব্যবহার করুন";
-          usernameConflictBox.classList.add("active");
+          const isCurrentlyLoggedIn = Boolean(conflictUser.isLoggedIn === true || conflictUser.isOnline === true);
 
-          if (conflictUser.isLoggedIn || conflictUser.isOnline) {
-            errorMsg.textContent = `"@${handle}" ইউজারনেমে ইতিমধ্যে লগইন করা আছে। অন্য ইউজার নেম ব্যবহার করুন অথবা লগআউট থাকা অবস্থায় ওটিপি দিয়ে লগইন করুন।`;
-          } else {
-            errorMsg.textContent = `"@${handle}" ইউজারনেমটি আগে থেকে তৈরি করা আছে। অন্য ইউজার নেম ব্যবহার করুন অথবা ওটিপি পাঠিয়ে এই অ্যাকাউন্টে লগইন করুন।`;
+          if (!isCurrentlyLoggedIn) {
+            // Account is logged out -> log right back into this account without hassle!
+            const restoredPhoto = pendingAvatarDataUrl || conflictUser.photoUrl || "";
+            const restoredSession = {
+              userId: conflictUser.userId,
+              username: conflictUser.username || username,
+              handle: conflictUser.handle || handle,
+              phone: phone || conflictUser.phone || "",
+              nodeKey: conflictUser.nodeKey,
+              photoFileId: conflictUser.photoFileId || "",
+              photoUrl: conflictUser.photoUrl || "",
+              photoDataUrl: restoredPhoto,
+              photoUpdatedAt: Date.now(),
+              blocked: conflictUser.blocked
+            };
+
+            await syncProfile(restoredSession);
+            saveSession(restoredSession);
+            session = restoredSession;
+            hideOtpConflictUi();
+            loadCachedStateForCurrentUser();
+            showInbox();
+            showToast("আগের অ্যাকাউন্টে লগইন হয়েছে");
+            return;
           }
+
+          // Account is currently logged in -> show OTP verification box
+          matchedExistingAccountForOtp = conflictUser;
+          usernameConflictText.textContent = `"@${handle}" আইডিটি ইতিমধ্যে লগইন করা আছে। লগইন করতে ওটিপি যাচাই করুন:`;
+          usernameConflictBox.classList.add("active");
+          errorMsg.textContent = "এই ইউজারনেমের আইডি বর্তমানে লগইন করা আছে। ওটিপি পাঠিয়ে যাচাই করুন।";
           return;
         }
 
@@ -6075,9 +6227,11 @@
       e.preventDefault();
       submittedSearchQuery = inboxSearchInput.value.trim();
       searchClearBtn.classList.toggle("active", submittedSearchQuery.length > 0);
-      if (hasNetworkConnection) {
+      searchSubmitBtn.textContent = "...";
+      if (isDeviceConnectedNow()) {
         await Promise.all([fetchAllDirectoryUsers(), fetchAllGroupsFromFirebase()]);
       }
+      searchSubmitBtn.textContent = "সার্চ";
       renderInboxList();
     });
 
@@ -6135,7 +6289,7 @@
 
     chatImgBtn.addEventListener("click", () => {
       if (isCurrentChatBlocked) return;
-      if (!hasNetworkConnection) {
+      if (!isDeviceConnectedNow()) {
         alert("ইন্টারনেট সংযোগ নেই।");
         return;
       }
@@ -6147,7 +6301,7 @@
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
-        const preparedDataUrl = await prepareChatImageDataUrl(file, 1080);
+        const preparedDataUrl = await prepareChatImageDataUrl(file, 1024);
         setPendingChatImage(preparedDataUrl);
         msgInput.focus();
       } catch {
@@ -6179,11 +6333,11 @@
 
         const endpointBase = getCurrentMessagesEndpoint();
         if (endpointBase) {
-          fetch(`${endpointBase}/${encodeURIComponent(targetMsg.id)}.json`, {
+          fetchWithSlowNetTimeout(`${endpointBase}/${encodeURIComponent(targetMsg.id)}.json`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ reactions: prevReactions })
-          }).catch(() => {});
+          }, 8000).catch(() => {});
         }
         showToast(`${emoji} রিঅ্যাকশন দেওয়া হয়েছে`);
       });
@@ -6324,7 +6478,7 @@
       if (!file || !targetMsg || !session || !activePeer || isCurrentChatBlocked) return;
 
       try {
-        const newImageDataUrl = await prepareChatImageDataUrl(file, 1080);
+        const newImageDataUrl = await prepareChatImageDataUrl(file, 1024);
         const msgId = targetMsg.id;
         const bubbleEl = renderedMessages.get(msgId);
         const prevData = bubbleEl?._msgData || targetMsg;
@@ -6349,7 +6503,7 @@
 
         const endpointBase = getCurrentMessagesEndpoint();
         const patchUrl = `${endpointBase}/${encodeURIComponent(msgId)}.json`;
-        const patchRes = await fetch(patchUrl, {
+        const patchRes = await fetchWithSlowNetTimeout(patchUrl, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -6359,7 +6513,7 @@
             edited: true,
             editedAt: Date.now()
           })
-        });
+        }, 10000);
 
         if (!patchRes.ok) throw new Error("Replace patch failed");
 
@@ -6419,12 +6573,6 @@
 
       if (!text.trim() && !imageToSend) return;
 
-      const netOk = await verifyRealInternetConnection();
-      if (!netOk) {
-        alert("ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।");
-        return;
-      }
-
       const wasInputFocused = document.activeElement === msgInput;
       clearComposerInput();
       setPendingChatImage("");
@@ -6436,112 +6584,64 @@
       }
 
       if (imageToSend) {
-        const tempId = "temp_img_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
-        const msgTs = Date.now();
-        upsertLocalUploadingBubble(tempId, text, imageToSend, msgTs, replyToSnapshot);
+        const tempId = "temp_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7);
+        const uploadTs = Date.now();
+        upsertLocalUploadingBubble(tempId, text, imageToSend, uploadTs, replyToSnapshot);
 
-        uploadImageToTelegramBot(
-          imageToSend,
-          `Chat Image\nFrom: ${session.username} (${session.userId})\nTo: ${activePeer.username}${text ? `\nCaption: ${text}` : ""}`,
-          `${session.nodeKey}_${msgTs}.jpg`
-        )
-          .then(async (imageMeta) => {
-            if (imageMeta && (imageMeta.fileId || imageMeta.fileUrl)) {
-              const key = imageMeta.fileId || imageMeta.fileUrl;
-              resolvedTelegramUrls.set(key, imageToSend);
-            }
-            const createdId = await postMessage(text, imageMeta, msgTs, replyToSnapshot);
-            pendingUploadingItems.delete(tempId);
+        try {
+          const tgResult = await uploadImageToTelegramBot(
+            imageToSend,
+            `Chat Image\nFrom: ${session.username} (${session.userId})\nTo: ${activePeer.username}${text ? `\nCaption: ${text}` : ""}`,
+            `${session.nodeKey}_${uploadTs}.jpg`
+          );
 
-            const tempEl = renderedMessages.get(tempId);
-            if (createdId && tempEl) {
-              const row = tempEl.closest(".bubble-row");
-              if (row) row.remove();
-              else tempEl.remove();
-              renderedMessages.delete(tempId);
-            } else {
-              removeLocalUploadingBubble(tempId);
-            }
-            await silentSyncMessages(true);
-          })
-          .catch(() => {
-            markLocalUploadingFailed(tempId);
-          });
+          const key = tgResult.fileId || tgResult.fileUrl;
+          if (key) {
+            resolvedTelegramUrls.set(key, imageToSend);
+          }
+
+          await postMessage(text, tgResult, uploadTs, replyToSnapshot);
+          removeLocalUploadingBubble(tempId);
+          await silentSyncMessages(true);
+        } catch {
+          markLocalUploadingFailed(tempId);
+        }
         return;
       }
 
-      sendBtn.disabled = true;
       try {
         await postMessage(text, null, Date.now(), replyToSnapshot);
-        clearComposerInput();
         await silentSyncMessages(true);
       } catch {
-        msgInput.value = rawText;
-        autoResizeComposerInput();
-        alert("মেসেজ পাঠানো যায়নি বা ইন্টারনেট সংযোগ নেই।");
-      } finally {
-        sendBtn.disabled = false;
-        if (wasInputFocused) {
-          msgInput.focus({ preventScroll: true });
-        } else {
-          msgInput.blur();
-        }
+        alert("মেসেজ পাঠানো যায়নি।");
       }
     });
 
-    actionCancelBtn.addEventListener("click", () => closeActionMenu(true));
-    actionOverlay.addEventListener("click", (e) => {
-      if (e.target === actionOverlay) closeActionMenu(true);
+    msgInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        composer.requestSubmit();
+      }
     });
 
-    actionDeleteBtn.addEventListener("click", async () => {
-      if (!selectedMessage || !selectedMessage._isMine || isCurrentChatBlocked) return;
-      const targetMsg = { ...selectedMessage };
-      const targetId = targetMsg.id;
-
+    actionCancelBtn.addEventListener("click", () => {
       closeActionMenu(true);
       selectedMessage = null;
+    });
 
-      if (currentPinnedMsgData && currentPinnedMsgData.id === targetId) {
-        savePinnedMessageForThread(null);
+    actionOverlay.addEventListener("click", (e) => {
+      if (e.target === actionOverlay) {
+        closeActionMenu(true);
+        selectedMessage = null;
       }
-
-      const hasImage = Boolean(targetMsg.imageFileId || targetMsg.imageUrl || targetMsg._localPreview);
-      const hasText = Boolean((targetMsg.text || "").trim());
-
-      if (hasImage && hasText) {
-        const el = renderedMessages.get(targetId);
-        if (el) {
-          updateBubbleContent(el, {
-            ...targetMsg,
-            imageFileId: "",
-            imageUrl: "",
-            _localPreview: "",
-            type: "text",
-            edited: true
-          });
-        }
-      } else {
-        hideMessageForCurrentUser(targetId);
-        const el = renderedMessages.get(targetId);
-        if (el) {
-          const row = el.closest(".bubble-row");
-          if (row) row.remove();
-          else el.remove();
-          renderedMessages.delete(targetId);
-        }
-        ensureEmptyHintIfNeeded();
-      }
-
-      deleteMessageOnServer(targetMsg).catch(() => {});
     });
 
     actionEditBtn.addEventListener("click", () => {
       if (!selectedMessage || !selectedMessage._isMine || isCurrentChatBlocked) return;
       editMsgTextarea.value = preserveMessageStyle(selectedMessage.text || "");
-      actionOverlay.classList.remove("active");
+      closeActionMenu(false);
       editModalOverlay.classList.add("active");
-      editMsgTextarea.focus();
+      setTimeout(() => editMsgTextarea.focus(), 50);
     });
 
     editCancelBtn.addEventListener("click", () => {
@@ -6550,26 +6650,24 @@
       selectedMessage = null;
     });
 
-    editModalOverlay.addEventListener("click", (e) => {
-      if (e.target === editModalOverlay) {
-        editModalOverlay.classList.remove("active");
-        document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
-        selectedMessage = null;
-      }
-    });
-
     editSaveBtn.addEventListener("click", async () => {
-      if (!selectedMessage || !selectedMessage._isMine || !session || !activePeer || isCurrentChatBlocked) return;
+      if (!selectedMessage || !selectedMessage._isMine || isCurrentChatBlocked) return;
       const updatedText = preserveMessageStyle(editMsgTextarea.value);
-      if (!updatedText.trim()) return;
+      const hasImage = Boolean(selectedMessage.imageFileId || selectedMessage.imageUrl);
+      if (!updatedText.trim() && !hasImage) {
+        alert("মেসেজ খালি রাখা যাবে না।");
+        return;
+      }
 
-      const msgId = selectedMessage.id;
-      editSaveBtn.disabled = true;
+      const targetId = selectedMessage.id;
+      editModalOverlay.classList.remove("active");
+      document.querySelectorAll(".bubble.selected").forEach((el) => el.classList.remove("selected"));
+      selectedMessage = null;
 
       try {
         const endpointBase = getCurrentMessagesEndpoint();
-        const patchUrl = `${endpointBase}/${encodeURIComponent(msgId)}.json`;
-        const res = await fetch(patchUrl, {
+        const url = `${endpointBase}/${encodeURIComponent(targetId)}.json`;
+        const res = await fetchWithSlowNetTimeout(url, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -6577,85 +6675,131 @@
             edited: true,
             editedAt: Date.now()
           })
-        });
-
+        }, 9000);
         if (!res.ok) throw new Error("Edit failed");
-
-        const el = renderedMessages.get(msgId);
-        if (el && el._msgData) {
-          const nextMsg = { ...el._msgData, text: updatedText, edited: true };
-          updateBubbleContent(el, nextMsg);
-        }
-
-        if (currentPinnedMsgData && currentPinnedMsgData.id === msgId) {
-          savePinnedMessageForThread({ id: msgId, text: updatedText });
-        }
-
-        editModalOverlay.classList.remove("active");
-        document.querySelectorAll(".bubble.selected").forEach((b) => b.classList.remove("selected"));
-        selectedMessage = null;
+        await silentSyncMessages(false);
       } catch {
         alert("মেসেজ এডিট করা যায়নি বা ইন্টারনেট সংযোগ নেই।");
-      } finally {
-        editSaveBtn.disabled = false;
+      }
+    });
+
+    actionDeleteBtn.addEventListener("click", async () => {
+      if (!selectedMessage || !selectedMessage._isMine || isCurrentChatBlocked) return;
+      const targetMsg = { ...selectedMessage };
+      closeActionMenu(true);
+      selectedMessage = null;
+
+      const bubbleEl = renderedMessages.get(targetMsg.id);
+      const hasImage = Boolean(targetMsg.imageFileId || targetMsg.imageUrl);
+      const hasText = Boolean((targetMsg.text || "").trim());
+
+      if (hasImage && hasText) {
+        if (bubbleEl && bubbleEl._msgData) {
+          updateBubbleContent(bubbleEl, {
+            ...bubbleEl._msgData,
+            imageFileId: "",
+            imageUrl: "",
+            _localPreview: "",
+            type: "text",
+            edited: true
+          });
+        }
+      } else {
+        hideMessageForCurrentUser(targetMsg.id);
+        if (bubbleEl) {
+          const row = bubbleEl.closest(".bubble-row");
+          if (row) row.remove();
+          else bubbleEl.remove();
+          renderedMessages.delete(targetMsg.id);
+        }
+        ensureEmptyHintIfNeeded();
+      }
+
+      try {
+        await deleteMessageOnServer(targetMsg);
+        await silentSyncMessages(false);
+      } catch {
+        await silentSyncMessages(false);
       }
     });
 
     window.addEventListener("online", async () => {
-      const realNet = await verifyRealInternetConnection();
-      if (realNet && session) {
+      updateNetworkBanner(true);
+      await flushRetryQueue();
+      if (session) {
         await pushUserPresence(true, false);
         if (activePeer) {
-          await silentSyncMessages(false);
+          silentSyncMessages(false);
         } else {
-          await refreshInboxData();
+          refreshInboxData();
         }
       }
     });
 
     window.addEventListener("offline", () => {
       updateNetworkBanner(false);
+      setThreeDotTypingVisible(false);
       lastSentOnlineState = false;
     });
 
-    document.addEventListener("visibilitychange", async () => {
+    document.addEventListener("visibilitychange", () => {
       if (!session) return;
       if (document.hidden) {
         sendTypingStatus(false);
         setThreeDotTypingVisible(false);
-        await pushUserPresence(false, true);
+        stopPresenceLoop(true);
       } else {
-        const realNet = await verifyRealInternetConnection();
-        if (realNet) {
-          await pushUserPresence(true, false);
-          if (activePeer) {
-            await silentSyncMessages(false);
-          } else {
-            await refreshInboxData();
+        verifyRealInternetConnection().then(async (ok) => {
+          if (ok) {
+            await flushRetryQueue();
+            startPresenceLoop();
+            if (activePeer) {
+              silentSyncMessages(false);
+            } else {
+              refreshInboxData();
+            }
           }
-        }
+        });
       }
     });
 
     window.addEventListener("pagehide", () => {
-      if (session) {
-        pushUserPresence(false, true);
-      }
+      sendTypingStatus(false);
+      stopPresenceLoop(true);
     });
 
     window.addEventListener("beforeunload", () => {
-      if (session) {
-        pushUserPresence(false, true);
-      }
+      sendTypingStatus(false);
+      stopPresenceLoop(true);
     });
 
-    session = loadSession();
-    if (session && session.username && session.userId && session.nodeKey) {
-      loadCachedStateForCurrentUser();
-      showInbox();
-    } else {
-      showOnboarding(null, false);
-    }
+    (async function init() {
+      updateNetworkBanner(isDeviceConnectedNow());
+      session = loadSession();
+
+      if (session) {
+        loadCachedStateForCurrentUser();
+        showInbox();
+        if (isDeviceConnectedNow()) {
+          await Promise.all([
+            syncAdminProfileFromFirebase(),
+            fetchAllDirectoryUsers(),
+            fetchAllGroupsFromFirebase()
+          ]);
+          await flushRetryQueue();
+          renderInboxList();
+        }
+      } else {
+        showOnboarding(null, false);
+        if (isDeviceConnectedNow()) {
+          await Promise.all([
+            syncAdminProfileFromFirebase(),
+            fetchAllDirectoryUsers(),
+            fetchAllGroupsFromFirebase()
+          ]);
+        }
+      }
+    })();
   </script>
 </body>
 </html>
