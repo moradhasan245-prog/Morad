@@ -485,28 +485,28 @@
     .inbox-header {
       background: linear-gradient(135deg, #be123c 0%, #e11d48 58%, #fb7185 100%);
       color: #ffffff;
-      padding: 14px 16px 16px 16px;
+      padding: 13px 14px 15px 14px;
       border-bottom-left-radius: 20px;
       border-bottom-right-radius: 20px;
       box-shadow: 0 6px 20px rgba(190, 18, 60, 0.18);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       z-index: 3;
     }
 
     .inbox-user-info {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       min-width: 0;
       flex: 1;
     }
 
     .inbox-self-avatar {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.9);
       background: rgba(255, 255, 255, 0.22);
@@ -532,7 +532,7 @@
     }
 
     .inbox-self-title {
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
@@ -540,12 +540,19 @@
     }
 
     .inbox-self-sub {
-      font-size: 12px;
+      font-size: 11.5px;
       color: rgba(255, 255, 255, 0.9);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       margin-top: 1px;
+    }
+
+    .inbox-header-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .inbox-search-wrap {
@@ -662,6 +669,11 @@
       background: linear-gradient(135deg, #ffffff 0%, #fff8f9 100%);
     }
 
+    .user-card.group-card {
+      border-color: #fda4af;
+      background: linear-gradient(135deg, #ffffff 0%, #fff1f2 100%);
+    }
+
     .user-card.self-card {
       border-color: #fda4af;
       background: linear-gradient(135deg, #fff8f9 0%, #fff1f2 100%);
@@ -751,6 +763,16 @@
       font-weight: 700;
       background: #ffe4e6;
       color: #be123c;
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .group-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: #fce7f3;
+      color: #9d174d;
       padding: 2px 7px;
       border-radius: 999px;
       flex-shrink: 0;
@@ -938,9 +960,9 @@
       background: rgba(255, 255, 255, 0.18);
       color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.35);
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 10px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       backdrop-filter: blur(6px);
@@ -1144,7 +1166,6 @@
 
     .swipe-reply-hint {
       position: absolute;
-      left: 6px;
       top: 50%;
       transform: translateY(-50%) scale(0.7);
       width: 30px;
@@ -1160,6 +1181,22 @@
       pointer-events: none;
       transition: opacity 0.12s ease, transform 0.12s ease;
       z-index: 1;
+    }
+
+    .bubble-row.theirs .swipe-reply-hint {
+      left: 6px;
+    }
+
+    .bubble-row.mine .swipe-reply-hint {
+      right: 6px;
+    }
+
+    .bubble-sender-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 2px;
+      padding: 0 4px;
     }
 
     .bubble {
@@ -1407,7 +1444,7 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
     }
 
-    /* Clickable Reaction Pill (Single click toggles/removes reaction) */
+    /* Clickable Reaction Pill (Single click removes/toggles reaction) */
     .bubble-reactions {
       display: flex;
       flex-wrap: wrap;
@@ -1682,18 +1719,22 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      max-height: 82dvh;
+      max-height: 84dvh;
       overflow-y: auto;
     }
 
     .sheet-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
       padding: 2px 4px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    }
+
+    .sheet-sub {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+      line-height: 1.4;
     }
 
     .reaction-picker-row {
@@ -1763,21 +1804,90 @@
       text-align: center;
     }
 
-    .edit-textarea {
+    .edit-textarea,
+    .modal-input {
       width: 100%;
-      min-height: 96px;
-      padding: 12px;
+      padding: 11px 12px;
       border-radius: 12px;
       border: 1.5px solid var(--border);
-      font-size: 14.5px;
-      line-height: 1.45;
+      font-size: 14px;
       color: var(--text);
       outline: none;
+      background: #fff;
+    }
+
+    .edit-textarea {
+      min-height: 96px;
+      line-height: 1.45;
       resize: vertical;
     }
 
-    .edit-textarea:focus {
+    .edit-textarea:focus,
+    .modal-input:focus {
       border-color: var(--primary);
+    }
+
+    .member-select-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 4px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+
+    .member-check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .member-check-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .member-check-left input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #e11d48;
+      cursor: pointer;
+    }
+
+    .secret-checkbox-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #9d174d;
+      line-height: 1.4;
+    }
+
+    .secret-checkbox-box input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 1px;
+      accent-color: #be123c;
+      flex-shrink: 0;
+      cursor: pointer;
     }
 
     .modal-actions {
@@ -1979,7 +2089,10 @@
             <div id="inboxSelfHandle" class="inbox-self-sub">@username</div>
           </div>
         </div>
-        <button id="inboxProfileEditBtn" class="edit-btn" type="button">প্রোফাইল এডিট</button>
+        <div class="inbox-header-btns">
+          <button id="openGroupModalBtn" class="edit-btn" type="button">+ গ্রুপ</button>
+          <button id="inboxProfileEditBtn" class="edit-btn" type="button">প্রোফাইল এডিট</button>
+        </div>
       </header>
 
       <div class="inbox-search-wrap">
@@ -2021,6 +2134,7 @@
           <button id="toggleChatSearchBtn" class="edit-btn" type="button" title="মেসেজ খুঁজুন">খুঁজুন</button>
           <button id="blockPeerBtn" class="edit-btn danger" type="button" style="display:none;">ব্লক</button>
           <button id="deletePeerChatBtn" class="edit-btn danger" type="button" style="display:none;">ডিলিট</button>
+          <button id="leaveGroupBtn" class="edit-btn danger" type="button" style="display:none;">বের হন</button>
         </div>
       </header>
 
@@ -2091,6 +2205,31 @@
     </div>
   </div>
 
+  <!-- গ্রুপ তৈরির Modal (Admin ও User উভয়ের জন্য) -->
+  <div id="createGroupOverlay" class="overlay center">
+    <div class="sheet">
+      <div id="groupModalTitle" class="sheet-title">নতুন গ্রুপ তৈরি করুন</div>
+      <div id="groupModalSub" class="sheet-sub"></div>
+
+      <input type="text" id="groupNameInput" class="modal-input" placeholder="গ্রুপের নাম লিখুন..." />
+
+      <div style="font-size:12px;font-weight:700;color:#334155;">সদস্য নির্বাচন করুন:</div>
+      <div id="groupMemberSelectList" class="member-select-list"></div>
+
+      <label id="adminHideSearchCheckboxWrap" class="secret-checkbox-box" style="display:none;">
+        <input type="checkbox" id="adminHideFromSearchCheckbox" />
+        <span>টিক মার্ক দিলে গ্রুপের বাইর থেকে কেউ এই ব্যক্তিগুলোকে ইউজার আইডি বা ইউজারনেম দিয়ে খুঁজে পাবে না (শুধু এডমিন ও গ্রুপের সদস্যরা পাবে)। টিক না দিলে সঠিক ইউজারনেমে সবাই খুঁজে পাবে।</span>
+      </label>
+
+      <div id="groupModalError" class="error-msg"></div>
+
+      <div class="modal-actions">
+        <button id="groupModalCancelBtn" class="modal-btn secondary" type="button">বাতিল</button>
+        <button id="groupModalCreateBtn" class="modal-btn save" type="button">গ্রুপ তৈরি করুন</button>
+      </div>
+    </div>
+  </div>
+
   <!-- মেসেজ Long-press অ্যাকশন মেনু (কোনো ইমেজ সেভ অপশন নেই) -->
   <div id="actionOverlay" class="overlay">
     <div class="sheet">
@@ -2120,7 +2259,7 @@
   <div id="deleteAccountDialogOverlay" class="overlay center">
     <div class="sheet">
       <div class="sheet-title" style="color:#b91c1c;font-size:15px;font-weight:700;">অ্যাকাউন্ট ডিলিট নিশ্চিত করুন</div>
-      <div style="font-size:13px;color:#475569;line-height:1.5;">
+      <div class="sheet-sub">
         আপনি কি নিশ্চিত যে আপনার অ্যাকাউন্টটি সম্পূর্ণভাবে ডিলিট করতে চান? ডিলিট করলে সার্ভার থেকে আপনার প্রোফাইল ও ডেটা মুছে যাবে।
       </div>
       <div class="modal-actions">
@@ -2139,12 +2278,12 @@
     </div>
   </div>
 
-  <!-- ইউজার কার্ড Long-press অ্যাকশন মেনু -->
+  <!-- ইউজার কার্ড Long-press অ্যাকশন মেনু (চ্যাটসহ অ্যাকাউন্ট নিজের তালিকা থেকে ডিলিট/ব্লক) -->
   <div id="peerActionOverlay" class="overlay">
     <div class="sheet">
       <div id="peerActionTitle" class="sheet-title">ইউজার অপশন</div>
       <button id="peerToggleBlockBtn" class="sheet-btn replace">ইউজার ব্লক করুন</button>
-      <button id="peerDeleteConvBtn" class="sheet-btn delete">চ্যাট ডিলিট করুন</button>
+      <button id="peerDeleteAccountAndChatBtn" class="sheet-btn delete">চ্যাটসহ অ্যাকাউন্ট ডিলিট করুন</button>
       <button id="peerActionCancelBtn" class="sheet-btn cancel">বাতিল</button>
     </div>
   </div>
@@ -2275,6 +2414,7 @@
     const DB_ROOT = "https://food-list-84d75-default-rtdb.europe-west1.firebasedatabase.app/Chatting";
     const DB_BASE = `${DB_ROOT}/User`;
     const DB_DIRECT = `${DB_ROOT}/DirectChats`;
+    const DB_GROUPS = `${DB_ROOT}/Groups`;
     const DB_OTPS = `${DB_ROOT}/AccountOtps`;
     const DB_ADMIN_PROFILE = `${DB_ROOT}/AdminProfile.json`;
     const DB_ADMIN_LEGACY = `${DB_ROOT}/Admin.json`;
@@ -2284,10 +2424,11 @@
     const TG_API_BASE = `https://api.telegram.org/bot${TG_BOT_TOKEN}`;
 
     const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
-    const SESSION_KEY = "mh_live_chat_session_v6";
+    const SESSION_KEY = "mh_live_chat_session_v7";
     const PRESENCE_INTERVAL_MS = 4000;
     const ADMIN_PEER_ID = "__ADMIN__";
     const SELF_PEER_ID = "__SELF__";
+    const MAX_USER_CREATED_GROUPS = 2;
 
     const netBanner = document.getElementById("netBanner");
     const onboarding = document.getElementById("onboarding");
@@ -2321,10 +2462,11 @@
     const deleteAccountCancelBtn = document.getElementById("deleteAccountCancelBtn");
     const deleteAccountConfirmBtn = document.getElementById("deleteAccountConfirmBtn");
 
-    // Inbox DOM
+    // Inbox & Group Modal DOM
     const inboxSelfAvatar = document.getElementById("inboxSelfAvatar");
     const inboxSelfName = document.getElementById("inboxSelfName");
     const inboxSelfHandle = document.getElementById("inboxSelfHandle");
+    const openGroupModalBtn = document.getElementById("openGroupModalBtn");
     const inboxProfileEditBtn = document.getElementById("inboxProfileEditBtn");
     const inboxSearchForm = document.getElementById("inboxSearchForm");
     const inboxSearchInput = document.getElementById("inboxSearchInput");
@@ -2334,6 +2476,17 @@
     const inboxCountBadge = document.getElementById("inboxCountBadge");
     const inboxList = document.getElementById("inboxList");
 
+    const createGroupOverlay = document.getElementById("createGroupOverlay");
+    const groupModalTitle = document.getElementById("groupModalTitle");
+    const groupModalSub = document.getElementById("groupModalSub");
+    const groupNameInput = document.getElementById("groupNameInput");
+    const groupMemberSelectList = document.getElementById("groupMemberSelectList");
+    const adminHideSearchCheckboxWrap = document.getElementById("adminHideSearchCheckboxWrap");
+    const adminHideFromSearchCheckbox = document.getElementById("adminHideFromSearchCheckbox");
+    const groupModalError = document.getElementById("groupModalError");
+    const groupModalCancelBtn = document.getElementById("groupModalCancelBtn");
+    const groupModalCreateBtn = document.getElementById("groupModalCreateBtn");
+
     // Chat DOM
     const backToInboxBtn = document.getElementById("backToInboxBtn");
     const headerAvatar = document.getElementById("headerAvatar");
@@ -2342,6 +2495,7 @@
     const toggleChatSearchBtn = document.getElementById("toggleChatSearchBtn");
     const blockPeerBtn = document.getElementById("blockPeerBtn");
     const deletePeerChatBtn = document.getElementById("deletePeerChatBtn");
+    const leaveGroupBtn = document.getElementById("leaveGroupBtn");
 
     const chatSearchBar = document.getElementById("chatSearchBar");
     const chatSearchInput = document.getElementById("chatSearchInput");
@@ -2395,7 +2549,7 @@
     const peerActionOverlay = document.getElementById("peerActionOverlay");
     const peerActionTitle = document.getElementById("peerActionTitle");
     const peerToggleBlockBtn = document.getElementById("peerToggleBlockBtn");
-    const peerDeleteConvBtn = document.getElementById("peerDeleteConvBtn");
+    const peerDeleteAccountAndChatBtn = document.getElementById("peerDeleteAccountAndChatBtn");
     const peerActionCancelBtn = document.getElementById("peerActionCancelBtn");
 
     const exitDialogOverlay = document.getElementById("exitDialogOverlay");
@@ -2444,6 +2598,7 @@
     let currentPinnedMsgData = null;
 
     let cachedAllDirectoryUsers = [];
+    let cachedAllGroups = [];
     let cachedAdminProfile = {
       name: "Admin",
       handle: "admin",
@@ -2468,6 +2623,13 @@
     const ackSentDeliveredIds = new Set();
     const ackSentSeenIds = new Set();
 
+    function isAdminSession() {
+      if (!session) return false;
+      const h = (session.handle || "").toLowerCase();
+      const u = (session.username || "").toLowerCase();
+      return session.isAdmin === true || h === "admin" || u === "admin";
+    }
+
     function isDeviceConnectedNow() {
       if (typeof navigator.onLine === "boolean" && !navigator.onLine) {
         return false;
@@ -2485,7 +2647,7 @@
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => {
         toastMsg.classList.remove("active");
-      }, 2400);
+      }, 2200);
     }
 
     function cleanExactHandle(raw) {
@@ -2500,6 +2662,7 @@
 
     function getCurrentThreadKey() {
       if (!session || !activePeer) return "";
+      if (activePeer.isGroup) return `group_${activePeer.groupId}`;
       if (activePeer.isSelf) return `self_${session.userId}`;
       return activePeer.isAdmin
         ? `admin_${session.userId}`
@@ -2583,9 +2746,8 @@
       setTimeout(() => targetEl.classList.remove("search-hit"), 1200);
     }
 
-    // Typing Status Broadcast & Messenger-style 3-dot Indicator
     async function sendTypingStatus(isTypingNow) {
-      if (!session || !activePeer || activePeer.isSelf || !hasNetworkConnection) return;
+      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !hasNetworkConnection) return;
       const endpoint = activePeer.isAdmin
         ? `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/typing/user.json`
         : `${DB_DIRECT}/${encodeURIComponent(getDirectRoomId(session.userId, activePeer.userId))}/typing/${encodeURIComponent(session.userId)}.json`;
@@ -2609,7 +2771,7 @@
     }
 
     async function checkPeerTypingStatus() {
-      if (!session || !activePeer || activePeer.isSelf || !hasNetworkConnection || isCurrentChatBlocked) {
+      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !hasNetworkConnection || isCurrentChatBlocked) {
         setThreeDotTypingVisible(false);
         return;
       }
@@ -2667,6 +2829,9 @@
 
     function getCurrentMessagesEndpoint() {
       if (!session || !activePeer) return "";
+      if (activePeer.isGroup) {
+        return `${DB_GROUPS}/${encodeURIComponent(activePeer.groupId)}/messages`;
+      }
       if (activePeer.isSelf) {
         return `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/selfMessages`;
       }
@@ -2704,6 +2869,7 @@
         ...loadCacheJson("admin_profile", {})
       };
       cachedAllDirectoryUsers = loadCacheJson("directory_users", []);
+      cachedAllGroups = loadCacheJson("groups_list", []);
       cachedAdminThreadSummary = {
         ...cachedAdminThreadSummary,
         ...loadCacheJson("admin_summary", {})
@@ -2737,7 +2903,7 @@
 
     function savePeerToContacts(peerObj) {
       const key = getLocalContactsKey();
-      if (!key || !peerObj || !peerObj.userId || peerObj.isAdmin || peerObj.isSelf) return;
+      if (!key || !peerObj || !peerObj.userId || peerObj.isAdmin || peerObj.isSelf || peerObj.isGroup) return;
       const map = loadSavedContactsMap();
       map[peerObj.userId] = {
         userId: peerObj.userId,
@@ -2817,6 +2983,53 @@
       } catch {}
     }
 
+    // Remove account + chat from user's own list (Messenger-style)
+    async function deleteAccountAndChatFromMyList(peerObj) {
+      if (!session || !peerObj || peerObj.isAdmin || peerObj.isSelf || peerObj.isGroup) return;
+      const now = Date.now();
+      markPeerDeletedLocally(peerObj.userId, now);
+      removePeerFromContacts(peerObj.userId);
+      cachedDirectThreads = cachedDirectThreads.filter((t) => t.userId !== peerObj.userId);
+      saveCacheJson("direct_threads", cachedDirectThreads);
+
+      const roomId = getDirectRoomId(session.userId, peerObj.userId);
+      try {
+        await fetch(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            [`deletedAt_${session.userId}`]: now
+          })
+        });
+      } catch {}
+
+      renderInboxList();
+      showToast("চ্যাটসহ অ্যাকাউন্ট আপনার তালিকা থেকে ডিলিট করা হয়েছে");
+    }
+
+    // Delete ONLY chat messages when inside the chat screen
+    async function deleteOnlyChatInsideThread(peerObj) {
+      if (!session || !peerObj || peerObj.isAdmin || peerObj.isSelf || peerObj.isGroup) return;
+      const now = Date.now();
+      markPeerDeletedLocally(peerObj.userId, now);
+
+      const roomId = getDirectRoomId(session.userId, peerObj.userId);
+      try {
+        await fetch(`${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            [`deletedAt_${session.userId}`]: now
+          })
+        });
+      } catch {}
+
+      renderedMessages.clear();
+      pendingUploadingItems.clear();
+      messagesBox.innerHTML = `<div id="emptyHint" class="empty-hint">এখনো কোনো মেসেজ নেই।</div>`;
+      showToast("শুধুমাত্র এই অ্যাকাউন্টের চ্যাট ডিলিট করা হয়েছে");
+    }
+
     function isChatCurrentlyVisible() {
       if (!session || !session.nodeKey || !activePeer) return false;
       if (document.hidden) return false;
@@ -2825,7 +3038,7 @@
     }
 
     async function patchIncomingMessageReceipt(msgId, patchBody) {
-      if (!session || !activePeer || activePeer.isSelf || !msgId || !hasNetworkConnection) return;
+      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !msgId || !hasNetworkConnection) return;
       const base = getCurrentMessagesEndpoint();
       if (!base) return;
       const msgUrl = `${base}/${encodeURIComponent(msgId)}.json`;
@@ -2839,7 +3052,7 @@
     }
 
     function ackIncomingMessages(messages) {
-      if (!session || !activePeer || activePeer.isSelf || !Array.isArray(messages) || !hasNetworkConnection) return;
+      if (!session || !activePeer || activePeer.isSelf || activePeer.isGroup || !Array.isArray(messages) || !hasNetworkConnection) return;
       const canMarkSeen = isChatCurrentlyVisible();
       const now = Date.now();
 
@@ -2997,7 +3210,6 @@
       });
     }
 
-    // Online status directly reflects active internet connectivity (mobile data / Wi-Fi)
     function formatRelativeActive(lastActive, isOnlineFlag, isSelfUser = false) {
       if (isSelfUser) {
         const onlineNow = Boolean(isDeviceConnectedNow() && hasNetworkConnection);
@@ -3045,6 +3257,7 @@
           localStorage.removeItem(`mh_deleted_peers_${userId}`);
           localStorage.removeItem(`mh_cache_admin_profile_${userId}`);
           localStorage.removeItem(`mh_cache_directory_users_${userId}`);
+          localStorage.removeItem(`mh_cache_groups_list_${userId}`);
           localStorage.removeItem(`mh_cache_admin_summary_${userId}`);
           localStorage.removeItem(`mh_cache_direct_threads_${userId}`);
         }
@@ -3080,7 +3293,11 @@
       }
     }
 
-    function renderAvatarIntoElement(el, displayName, photoDataOrUrl) {
+    function renderAvatarIntoElement(el, displayName, photoDataOrUrl, isGroupBadge = false) {
+      if (isGroupBadge) {
+        el.innerHTML = `👥`;
+        return;
+      }
       const initial = (displayName && displayName.trim().charAt(0)) ? displayName.trim().charAt(0).toUpperCase() : "U";
       if (photoDataOrUrl) {
         el.innerHTML = `<img src="${photoDataOrUrl}" alt="Avatar" />`;
@@ -3448,6 +3665,199 @@
       }
     }
 
+    async function fetchAllGroupsFromFirebase() {
+      try {
+        const res = await fetch(`${DB_GROUPS}.json`, { cache: "no-store" });
+        if (!res.ok) return cachedAllGroups;
+        const rawGroups = await res.json();
+        if (!rawGroups || typeof rawGroups !== "object") {
+          cachedAllGroups = [];
+          if (session) saveCacheJson("groups_list", []);
+          return [];
+        }
+
+        const groups = [];
+        for (const [gid, g] of Object.entries(rawGroups)) {
+          if (!g || typeof g !== "object" || g.deleted === true) continue;
+          const members = Array.isArray(g.members) ? g.members.map(String) : [];
+          groups.push({
+            groupId: gid,
+            name: String(g.name || "Group"),
+            createdBy: String(g.createdBy || ""),
+            createdByAdmin: Boolean(g.createdByAdmin),
+            hideFromPublicSearch: Boolean(g.hideFromPublicSearch),
+            members,
+            createdAt: Number(g.createdAt || 0),
+            messages: g.messages || null
+          });
+        }
+        cachedAllGroups = groups;
+        if (session) {
+          saveCacheJson("groups_list", groups);
+        }
+        return groups;
+      } catch {
+        return cachedAllGroups;
+      }
+    }
+
+    function getUserIdsHiddenFromPublicSearch() {
+      const hiddenUserIds = new Set();
+      for (const g of cachedAllGroups) {
+        if (g.createdByAdmin && g.hideFromPublicSearch && Array.isArray(g.members)) {
+          g.members.forEach((uid) => hiddenUserIds.add(String(uid)));
+        }
+      }
+      return hiddenUserIds;
+    }
+
+    function canCurrentUserViewHiddenUser(targetUserId) {
+      if (!session) return false;
+      if (isAdminSession()) return true;
+      if (session.userId === targetUserId) return true;
+      for (const g of cachedAllGroups) {
+        if (g.createdByAdmin && g.hideFromPublicSearch) {
+          const m = Array.isArray(g.members) ? g.members.map(String) : [];
+          if (m.includes(session.userId) && m.includes(targetUserId)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Open Create Group Modal (Admin or User)
+    openGroupModalBtn.addEventListener("click", async () => {
+      if (!session) return;
+      if (hasNetworkConnection) {
+        await Promise.all([fetchAllDirectoryUsers(), fetchAllGroupsFromFirebase()]);
+      }
+
+      const adminMode = isAdminSession();
+      const myCreatedGroupsCount = cachedAllGroups.filter(
+        (g) => g.createdBy === session.userId && !g.createdByAdmin
+      ).length;
+
+      if (!adminMode && myCreatedGroupsCount >= MAX_USER_CREATED_GROUPS) {
+        showToast(`একজন ইউজার সর্বোচ্চ ${MAX_USER_CREATED_GROUPS}টি গ্রুপ তৈরি করতে পারবেন।`);
+        return;
+      }
+
+      groupNameInput.value = "";
+      groupModalError.textContent = "";
+      adminHideFromSearchCheckbox.checked = false;
+
+      if (adminMode) {
+        groupModalTitle.textContent = "এডমিন গ্রুপ তৈরি করুন";
+        groupModalSub.textContent = "যাদের সিলেক্ট করবেন তারা গ্রুপে একসাথে কথা বলতে পারবেন।";
+        adminHideSearchCheckboxWrap.style.display = "flex";
+      } else {
+        groupModalTitle.textContent = "নতুন গ্রুপ তৈরি করুন";
+        groupModalSub.textContent = `আপনার তৈরি গ্রুপ: ${myCreatedGroupsCount}/${MAX_USER_CREATED_GROUPS} (গ্রুপের সদস্যদের ইউজারনেমে সবাই খুঁজে পাবে)`;
+        adminHideSearchCheckboxWrap.style.display = "none";
+      }
+
+      groupMemberSelectList.innerHTML = "";
+      const candidates = cachedAllDirectoryUsers.filter((u) => u.userId !== session.userId);
+      if (candidates.length === 0) {
+        groupMemberSelectList.innerHTML = `<div style="padding:12px;font-size:12.5px;color:#64748b;text-align:center;">সিলেক্ট করার মতো অন্য কোনো ইউজার নেই।</div>`;
+      } else {
+        for (const u of candidates) {
+          const row = document.createElement("label");
+          row.className = "member-check-item";
+          row.innerHTML = `
+            <span class="member-check-left">
+              <input type="checkbox" value="${u.userId}" />
+              <span><strong>${u.username || "User"}</strong> (@${u.handle || u.userId})</span>
+            </span>
+            <span style="font-size:11px;color:#64748b;">${u.userId}</span>
+          `;
+          groupMemberSelectList.appendChild(row);
+        }
+      }
+
+      createGroupOverlay.classList.add("active");
+    });
+
+    groupModalCancelBtn.addEventListener("click", () => {
+      createGroupOverlay.classList.remove("active");
+    });
+
+    createGroupOverlay.addEventListener("click", (e) => {
+      if (e.target === createGroupOverlay) {
+        createGroupOverlay.classList.remove("active");
+      }
+    });
+
+    groupModalCreateBtn.addEventListener("click", async () => {
+      if (!session) return;
+      const gName = groupNameInput.value.trim();
+      if (!gName) {
+        groupModalError.textContent = "গ্রুপের নাম লিখুন।";
+        groupNameInput.focus();
+        return;
+      }
+
+      const checkedBoxes = [...groupMemberSelectList.querySelectorAll("input[type='checkbox']:checked")];
+      const selectedIds = checkedBoxes.map((cb) => cb.value);
+      if (selectedIds.length < 1) {
+        groupModalError.textContent = "কমপক্ষে একজন সদস্য সিলেক্ট করুন।";
+        return;
+      }
+
+      const adminMode = isAdminSession();
+      const myCreatedGroupsCount = cachedAllGroups.filter(
+        (g) => g.createdBy === session.userId && !g.createdByAdmin
+      ).length;
+      if (!adminMode && myCreatedGroupsCount >= MAX_USER_CREATED_GROUPS) {
+        groupModalError.textContent = `আপনি সর্বোচ্চ ${MAX_USER_CREATED_GROUPS}টি গ্রুপ তৈরি করতে পারেন।`;
+        return;
+      }
+
+      const netOk = await verifyRealInternetConnection();
+      if (!netOk) {
+        groupModalError.textContent = "ইন্টারনেট সংযোগ নেই।";
+        return;
+      }
+
+      groupModalCreateBtn.disabled = true;
+      groupModalCreateBtn.textContent = "তৈরি হচ্ছে...";
+      groupModalError.textContent = "";
+
+      try {
+        const membersSet = new Set([session.userId, ...selectedIds]);
+        const groupId = "grp_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6);
+        const hideFlag = adminMode ? Boolean(adminHideFromSearchCheckbox.checked) : false;
+
+        const payload = {
+          groupId,
+          name: gName,
+          createdBy: session.userId,
+          createdByAdmin: adminMode,
+          hideFromPublicSearch: hideFlag,
+          members: [...membersSet],
+          createdAt: Date.now(),
+          deleted: false
+        };
+
+        const res = await fetch(`${DB_GROUPS}/${encodeURIComponent(groupId)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("Group create failed");
+
+        createGroupOverlay.classList.remove("active");
+        await refreshInboxData();
+        showToast(`"${gName}" গ্রুপ তৈরি হয়েছে`);
+      } catch {
+        groupModalError.textContent = "গ্রুপ তৈরি করা যায়নি, আবার চেষ্টা করুন।";
+      } finally {
+        groupModalCreateBtn.disabled = false;
+        groupModalCreateBtn.textContent = "গ্রুপ তৈরি করুন";
+      }
+    });
+
     function findExistingAccountByHandleOrUsername(handle, username, currentUserId = "") {
       const targetHandle = cleanExactHandle(handle).toLowerCase();
       const targetUsername = (username || "").trim().toLowerCase();
@@ -3514,7 +3924,6 @@
           })
         });
 
-        // Also send OTP message into the target account's admin inbox & Telegram bot
         const now = Date.now();
         await fetch(`${DB_BASE}/${encodeURIComponent(matchedExistingAccountForOtp.nodeKey)}/messages.json`, {
           method: "POST",
@@ -3689,7 +4098,7 @@
     deleteAccountConfirmBtn.addEventListener("click", performCompleteAccountDeletion);
 
     async function setBlockStatusForPeer(peerObj, shouldBlock) {
-      if (!session || !peerObj || peerObj.isAdmin || peerObj.isSelf) return;
+      if (!session || !peerObj || peerObj.isAdmin || peerObj.isSelf || peerObj.isGroup) return;
       setPeerBlockedLocally(peerObj.userId, shouldBlock);
 
       const roomId = getDirectRoomId(session.userId, peerObj.userId);
@@ -3705,41 +4114,15 @@
         });
       } catch {}
 
-      if (activePeer && !activePeer.isAdmin && !activePeer.isSelf && activePeer.userId === peerObj.userId) {
+      if (activePeer && !activePeer.isAdmin && !activePeer.isSelf && !activePeer.isGroup && activePeer.userId === peerObj.userId) {
         updateDirectChatBlockHeaderAndComposer();
       }
       renderInboxList();
       showToast(shouldBlock ? "ইউজার ব্লক করা হয়েছে" : "ইউজার আনব্লক করা হয়েছে");
     }
 
-    async function deleteConversationWithPeer(peerObj) {
-      if (!session || !peerObj || peerObj.isAdmin || peerObj.isSelf) return;
-      const now = Date.now();
-      markPeerDeletedLocally(peerObj.userId, now);
-      removePeerFromContacts(peerObj.userId);
-
-      const roomId = getDirectRoomId(session.userId, peerObj.userId);
-      const roomMetaUrl = `${DB_DIRECT}/${encodeURIComponent(roomId)}/meta.json`;
-      try {
-        await fetch(roomMetaUrl, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            [`deletedAt_${session.userId}`]: now
-          })
-        });
-      } catch {}
-
-      if (activePeer && !activePeer.isAdmin && !activePeer.isSelf && activePeer.userId === peerObj.userId) {
-        showInbox();
-      } else {
-        await refreshInboxData();
-      }
-      showToast("চ্যাট ডিলিট করা হয়েছে");
-    }
-
     async function updateDirectChatBlockHeaderAndComposer() {
-      if (!session || !activePeer || activePeer.isAdmin || activePeer.isSelf) return;
+      if (!session || !activePeer || activePeer.isAdmin || activePeer.isSelf || activePeer.isGroup) return;
       const iBlocked = getBlockedPeersSet().has(activePeer.userId);
       blockPeerBtn.textContent = iBlocked ? "আনব্লক" : "ব্লক";
 
@@ -3780,7 +4163,10 @@
       isFetchingInbox = true;
       try {
         await syncAdminProfileFromFirebase();
-        const users = await fetchAllDirectoryUsers();
+        const [users, groups] = await Promise.all([
+          fetchAllDirectoryUsers(),
+          fetchAllGroupsFromFirebase()
+        ]);
         const me = users.find((u) => u.userId === session.userId);
 
         if (!me) {
@@ -3930,6 +4316,7 @@
       return {
         isSelf: true,
         isAdmin: false,
+        isGroup: false,
         userId: session.userId,
         nodeKey: session.nodeKey,
         username: session.username,
@@ -3945,6 +4332,17 @@
       };
     }
 
+    function getMyGroupsList() {
+      if (!session) return [];
+      const adminMode = isAdminSession();
+      return cachedAllGroups.filter((g) => {
+        if (g.deleted) return false;
+        if (adminMode) return true;
+        return Array.isArray(g.members) && g.members.includes(session.userId);
+      });
+    }
+
+    // ONLY runs when search button is clicked (submittedSearchQuery)
     function renderInboxList() {
       if (!session) return;
       const query = submittedSearchQuery.trim();
@@ -3952,6 +4350,7 @@
       const qExactId = query.trim();
       const qLower = query.toLowerCase();
       const blockedSet = getBlockedPeersSet();
+      const myGroups = getMyGroupsList();
 
       inboxList.innerHTML = "";
 
@@ -3959,6 +4358,7 @@
       const adminCardData = {
         isAdmin: true,
         isSelf: false,
+        isGroup: false,
         userId: ADMIN_PEER_ID,
         username: adminDisplayName,
         handle: cachedAdminProfile.handle || "admin",
@@ -3973,9 +4373,44 @@
       };
 
       if (!query) {
-        inboxListHeading.textContent = "চ্যাট লিস্ট";
-        inboxCountBadge.textContent = `${cachedDirectThreads.length + 1} টি চ্যাট`;
+        inboxListHeading.textContent = "চ্যাট ও গ্রুপ লিস্ট";
+        inboxCountBadge.textContent = `${myGroups.length + cachedDirectThreads.length + 1} টি`;
         inboxList.appendChild(createUserCardElement(adminCardData, false));
+
+        for (const grp of myGroups) {
+          let lastGrpText = `${grp.members.length} জন সদস্য • গ্রুপ চ্যাট`;
+          let lastGrpTime = "";
+          if (grp.messages && typeof grp.messages === "object") {
+            let latestM = null;
+            for (const m of Object.values(grp.messages)) {
+              if (m && typeof m.timestamp === "number" && (!latestM || m.timestamp > latestM.timestamp)) {
+                latestM = m;
+              }
+            }
+            if (latestM) {
+              const sName = latestM.senderId === session.userId ? "আপনি" : (latestM.senderName || "Member");
+              lastGrpText = `${sName}: ${latestM.text || "📷 ছবি"}`;
+              lastGrpTime = latestM.time || formatClock(latestM.timestamp);
+            }
+          }
+          inboxList.appendChild(createUserCardElement({
+            isGroup: true,
+            isAdmin: false,
+            isSelf: false,
+            groupId: grp.groupId,
+            members: grp.members,
+            createdBy: grp.createdBy,
+            createdByAdmin: grp.createdByAdmin,
+            hideFromPublicSearch: grp.hideFromPublicSearch,
+            username: grp.name,
+            handle: `group_${grp.members.length}_members`,
+            isOnline: hasNetworkConnection,
+            lastActive: Date.now(),
+            lastText: lastGrpText,
+            lastTime: lastGrpTime,
+            unreadCount: 0
+          }, false));
+        }
 
         for (const item of cachedDirectThreads) {
           inboxList.appendChild(createUserCardElement(item, blockedSet.has(item.userId)));
@@ -3987,7 +4422,7 @@
       const finalResults = [];
       const addedKeys = new Set();
 
-      // Instant match for own username or own exact User ID -> Self Chat Card ("Your account" / "You")
+      // Match own exact username or own exact User ID -> Self Account Card ("Your account" / "You")
       const isSelfUsernameMatch = Boolean(session.handle && qExactHandle === session.handle);
       const isSelfIdMatch = Boolean(session.userId && qExactId === session.userId);
       if (isSelfUsernameMatch || isSelfIdMatch) {
@@ -4000,13 +4435,25 @@
         addedKeys.add(ADMIN_PEER_ID);
       }
 
-      for (const thread of cachedDirectThreads) {
-        const nameMatch = (thread.username || "").toLowerCase().includes(qLower);
-        const exactIdMatch = thread.userId === qExactId;
-        const exactHandleMatch = Boolean(qExactHandle && thread.handle === qExactHandle);
-        if ((nameMatch || exactIdMatch || exactHandleMatch) && !addedKeys.has(thread.userId)) {
-          finalResults.push(thread);
-          addedKeys.add(thread.userId);
+      for (const grp of myGroups) {
+        if ((grp.name || "").toLowerCase().includes(qLower)) {
+          finalResults.push({
+            isGroup: true,
+            isAdmin: false,
+            isSelf: false,
+            groupId: grp.groupId,
+            members: grp.members,
+            createdBy: grp.createdBy,
+            createdByAdmin: grp.createdByAdmin,
+            hideFromPublicSearch: grp.hideFromPublicSearch,
+            username: grp.name,
+            handle: `group_${grp.members.length}_members`,
+            isOnline: hasNetworkConnection,
+            lastActive: Date.now(),
+            lastText: `${grp.members.length} জন সদস্য`,
+            lastTime: "",
+            unreadCount: 0
+          });
         }
       }
 
@@ -4016,7 +4463,12 @@
 
         const exactIdHit = dirUser.userId === qExactId;
         const exactHandleHit = Boolean(qExactHandle && dirUser.handle === qExactHandle);
+
         if (exactIdHit || exactHandleHit) {
+          // If hidden by admin group checkbox, only admin or co-members in that group can find them
+          if (!canCurrentUserViewHiddenUser(dirUser.userId)) {
+            continue;
+          }
           const existing = existingThreadById.get(dirUser.userId);
           finalResults.push({
             ...dirUser,
@@ -4041,7 +4493,7 @@
       }
 
       for (const item of finalResults) {
-        if (item.isAdmin || item.isSelf) {
+        if (item.isAdmin || item.isSelf || item.isGroup) {
           inboxList.appendChild(createUserCardElement(item, false));
         } else {
           inboxList.appendChild(createUserCardElement(item, blockedSet.has(item.userId)));
@@ -4051,20 +4503,22 @@
 
     function createUserCardElement(item, isBlockedByMe) {
       const card = document.createElement("div");
-      card.className = `user-card ${item.isAdmin ? "admin-card" : ""} ${item.isSelf ? "self-card" : ""} ${isBlockedByMe ? "blocked-card" : ""}`;
+      card.className = `user-card ${item.isAdmin ? "admin-card" : ""} ${item.isGroup ? "group-card" : ""} ${item.isSelf ? "self-card" : ""} ${isBlockedByMe ? "blocked-card" : ""}`;
 
       const avatarWrap = document.createElement("div");
       avatarWrap.className = "card-avatar-wrap";
 
       const avatarDiv = document.createElement("div");
       avatarDiv.className = "card-avatar";
-      renderAvatarIntoElement(avatarDiv, item.username, item.photoUrl || item.photoDataUrl || "");
+      renderAvatarIntoElement(avatarDiv, item.username, item.photoUrl || item.photoDataUrl || "", Boolean(item.isGroup));
       avatarWrap.appendChild(avatarDiv);
 
       const dot = document.createElement("span");
-      const statusInfo = item.isAdmin
-        ? { text: hasNetworkConnection ? "সাপোর্ট ও অ্যাডমিন ইনবক্স" : "অফলাইন", online: Boolean(hasNetworkConnection) }
-        : formatRelativeActive(item.lastActive, item.isOnline, Boolean(item.isSelf));
+      const statusInfo = item.isGroup
+        ? { text: `${(item.members || []).length} জন সদস্য`, online: Boolean(hasNetworkConnection) }
+        : (item.isAdmin
+          ? { text: hasNetworkConnection ? "সাপোর্ট ও অ্যাডমিন ইনবক্স" : "অফলাইন", online: Boolean(hasNetworkConnection) }
+          : formatRelativeActive(item.lastActive, item.isOnline, Boolean(item.isSelf)));
       dot.className = `status-dot ${statusInfo.online ? "online" : ""}`;
       avatarWrap.appendChild(dot);
 
@@ -4087,6 +4541,11 @@
         sBadge.className = "self-account-badge";
         sBadge.textContent = "Your account";
         nameWrap.appendChild(sBadge);
+      } else if (item.isGroup) {
+        const gBadge = document.createElement("span");
+        gBadge.className = "group-badge";
+        gBadge.textContent = item.createdByAdmin ? "ADMIN GROUP" : "GROUP";
+        nameWrap.appendChild(gBadge);
       } else if (item.isAdmin) {
         const badge = document.createElement("span");
         badge.className = "admin-badge";
@@ -4123,6 +4582,8 @@
       idRow.className = "card-id-row";
       if (item.isSelf) {
         idRow.textContent = `Your account • @${item.handle || item.userId} • ID: ${item.userId}`;
+      } else if (item.isGroup) {
+        idRow.textContent = `গ্রুপ • ${(item.members || []).length} জন সদস্য`;
       } else if (item.isAdmin) {
         const phoneStr = item.phone ? ` • ${item.phone}` : "";
         idRow.textContent = `@${item.handle || "admin"}${phoneStr}`;
@@ -4149,22 +4610,34 @@
       card.appendChild(body);
 
       card.addEventListener("click", () => {
-        if (item.isSelf) {
+        if (item.isGroup) {
+          openChatWithPeer({
+            isGroup: true,
+            isAdmin: false,
+            isSelf: false,
+            groupId: item.groupId,
+            username: item.username,
+            members: item.members || [],
+            createdBy: item.createdBy
+          });
+        } else if (item.isSelf) {
           openChatWithPeer({
             isSelf: true,
             isAdmin: false,
+            isGroup: false,
             userId: session.userId,
             username: session.username,
             handle: session.handle,
             photoUrl: session.photoDataUrl || session.photoUrl || ""
           });
         } else if (item.isAdmin) {
-          openChatWithPeer({ isAdmin: true, isSelf: false, username: cachedAdminProfile.name || "Admin" });
+          openChatWithPeer({ isAdmin: true, isSelf: false, isGroup: false, username: cachedAdminProfile.name || "Admin" });
         } else {
           savePeerToContacts(item);
           openChatWithPeer({
             isAdmin: false,
             isSelf: false,
+            isGroup: false,
             userId: item.userId,
             nodeKey: item.nodeKey,
             username: item.username,
@@ -4178,7 +4651,7 @@
         }
       });
 
-      if (!item.isAdmin && !item.isSelf) {
+      if (!item.isAdmin && !item.isSelf && !item.isGroup) {
         let cardPressTimer = null;
         const openPeerSheet = () => {
           selectedPeerCard = item;
@@ -4215,7 +4688,6 @@
       const isAlreadyPinned = Boolean(currentPinnedMsgData && currentPinnedMsgData.id === msg.id);
       actionPinBtn.textContent = isAlreadyPinned ? "আনপিন করুন" : "পিন করুন";
 
-      // Image save is completely removed; replace & delete only for user's own messages/images
       actionReplaceBtn.style.display = (isMine && hasImage) ? "block" : "none";
       actionEditBtn.style.display = (isMine && (!hasImage || Boolean(msg.text))) ? "block" : "none";
       actionDeleteBtn.style.display = isMine ? "block" : "none";
@@ -4230,26 +4702,28 @@
       }
     }
 
+    // Swipe right for incoming, swipe left for own messages/images; double-click sets ❤️ reaction
     function attachSwipeAndLongPress(rowEl, bubbleEl, msg, isMine, hintEl) {
       let pressTimer = null;
       let startX = 0;
       let startY = 0;
       let swipeDx = 0;
-      let isSwipingRight = false;
+      let isSwiping = false;
       let longPressTriggered = false;
+      let lastClickTs = 0;
 
       const startGesture = (clientX, clientY) => {
         const currentMsg = bubbleEl._msgData || msg;
         if (!currentMsg || currentMsg._uploading || isCurrentChatBlocked) return;
         longPressTriggered = false;
-        isSwipingRight = false;
+        isSwiping = false;
         swipeDx = 0;
         startX = clientX;
         startY = clientY;
 
         clearTimeout(pressTimer);
         pressTimer = setTimeout(() => {
-          if (!isSwipingRight) {
+          if (!isSwiping) {
             longPressTriggered = true;
             openActionMenu(currentMsg, bubbleEl, isMine);
           }
@@ -4266,13 +4740,15 @@
           clearTimeout(pressTimer);
         }
 
-        if (dx > 12 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-          isSwipingRight = true;
-          swipeDx = Math.min(84, dx);
+        // Incoming message: swipe right (+dx); Own message: swipe left (-dx)
+        const validSwipe = isMine ? (dx < -12 && Math.abs(dy) * 1.35 < Math.abs(dx)) : (dx > 12 && Math.abs(dy) * 1.35 < Math.abs(dx));
+        if (validSwipe) {
+          isSwiping = true;
+          swipeDx = isMine ? Math.max(-84, dx) : Math.min(84, dx);
           bubbleEl.classList.add("swiping");
           bubbleEl.style.transform = `translateX(${swipeDx}px)`;
           if (hintEl) {
-            const ratio = Math.min(1, swipeDx / 56);
+            const ratio = Math.min(1, Math.abs(swipeDx) / 52);
             hintEl.style.opacity = String(ratio);
             hintEl.style.transform = `translateY(-50%) scale(${0.7 + ratio * 0.35})`;
           }
@@ -4281,8 +4757,8 @@
 
       const endGesture = () => {
         clearTimeout(pressTimer);
-        if (isSwipingRight) {
-          const shouldReply = swipeDx >= 52;
+        if (isSwiping) {
+          const shouldReply = Math.abs(swipeDx) >= 50;
           bubbleEl.classList.remove("swiping");
           bubbleEl.style.transform = "";
           if (hintEl) {
@@ -4292,7 +4768,7 @@
           if (shouldReply) {
             setReplyTarget(bubbleEl._msgData || msg, isMine);
           }
-          isSwipingRight = false;
+          isSwiping = false;
           swipeDx = 0;
         }
       };
@@ -4328,9 +4804,47 @@
         openActionMenu(currentMsg, bubbleEl, isMine);
       });
 
+      // Double click / double tap on any message or image applies ❤️ reaction
       bubbleEl.addEventListener("click", () => {
-        if (longPressTriggered) longPressTriggered = false;
+        if (longPressTriggered) {
+          longPressTriggered = false;
+          return;
+        }
+        const now = Date.now();
+        if (now - lastClickTs < 320) {
+          lastClickTs = 0;
+          const curMsg = bubbleEl._msgData || msg;
+          if (curMsg && curMsg.id && !curMsg._uploading) {
+            addHeartReactionToMessage(curMsg.id);
+          }
+        } else {
+          lastClickTs = now;
+        }
       });
+    }
+
+    async function addHeartReactionToMessage(msgId) {
+      if (!msgId) return;
+      const el = renderedMessages.get(msgId);
+      const currentMsg = el && el._msgData ? el._msgData : null;
+      const prevReactions = currentMsg && currentMsg.reactions && typeof currentMsg.reactions === "object"
+        ? { ...currentMsg.reactions }
+        : {};
+      prevReactions["❤️"] = (Number(prevReactions["❤️"]) || 0) + 1;
+
+      if (el && el._msgData) {
+        updateBubbleContent(el, { ...el._msgData, reactions: prevReactions });
+      }
+      showToast("❤️ রিঅ্যাক্ট দেওয়া হয়েছে");
+
+      const endpointBase = getCurrentMessagesEndpoint();
+      if (endpointBase) {
+        fetch(`${endpointBase}/${encodeURIComponent(msgId)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reactions: prevReactions })
+        }).catch(() => {});
+      }
     }
 
     function renderBubbleImage(imgWrap, msg) {
@@ -4404,6 +4918,9 @@
     function isMessageSentByMe(msg) {
       if (!session || !activePeer) return false;
       if (activePeer.isSelf) return true;
+      if (activePeer.isGroup) {
+        return msg.senderId === session.userId;
+      }
       if (activePeer.isAdmin) {
         return msg.sender !== "admin";
       }
@@ -4411,7 +4928,7 @@
     }
 
     function buildReceiptBadgeHtml(msg, mine) {
-      if (!mine || msg._uploading || msg._uploadFailed || (activePeer && activePeer.isSelf)) return "";
+      if (!mine || msg._uploading || msg._uploadFailed || (activePeer && (activePeer.isSelf || activePeer.isGroup))) return "";
       const isSeen = Boolean(msg.seen || msg.isSeen || msg.read || (msg.seenAt && msg.seenAt > 0));
       const isDelivered = Boolean(isSeen || msg.delivered || msg.isDelivered || (msg.deliveredAt && msg.deliveredAt > 0));
 
@@ -4424,7 +4941,7 @@
       return "";
     }
 
-    // Toggle/Remove reaction on single click & sync to Firebase for both ends
+    // Single click on reaction badge removes/toggles the reaction
     async function toggleSingleReaction(msgId, emoji) {
       if (!msgId || !emoji) return;
       const el = renderedMessages.get(msgId);
@@ -4546,7 +5063,6 @@
       }
       receiptEl.innerHTML = buildReceiptBadgeHtml(msg, mine);
 
-      // Reactions row where single click removes/toggles the reaction
       let reactionsEl = el.querySelector(".bubble-reactions");
       const reactionsObj = msg.reactions && typeof msg.reactions === "object" ? msg.reactions : {};
       const reactionEntries = Object.entries(reactionsObj).filter(([, count]) => Number(count) > 0);
@@ -4584,6 +5100,13 @@
       const row = document.createElement("div");
       row.className = `bubble-row ${mine ? "mine" : "theirs"}`;
 
+      if (!mine && activePeer && activePeer.isGroup && msg.senderName) {
+        const sLabel = document.createElement("div");
+        sLabel.className = "bubble-sender-label";
+        sLabel.textContent = msg.senderName;
+        row.appendChild(sLabel);
+      }
+
       const hint = document.createElement("div");
       hint.className = "swipe-reply-hint";
       hint.innerHTML = "↩";
@@ -4618,6 +5141,7 @@
         id: tempId,
         sender: "user",
         senderId: session ? session.userId : "",
+        senderName: session ? session.username : "",
         text: text || "",
         replyTo: replyToObj || null,
         time: formatClock(timestamp),
@@ -4716,7 +5240,7 @@
         const activeAccount = await checkAccountStatusFromServer();
         if (!activeAccount || !session || !activePeer) return;
 
-        if (!activePeer.isAdmin && !activePeer.isSelf) {
+        if (!activePeer.isAdmin && !activePeer.isSelf && !activePeer.isGroup) {
           await updateDirectChatBlockHeaderAndComposer();
         }
 
@@ -4731,7 +5255,7 @@
         const data = await res.json();
         const cutoff = Date.now() - TEN_DAYS_MS;
         const hiddenIds = getHiddenMessageIds();
-        const deletedPeerCutoff = (!activePeer.isAdmin && !activePeer.isSelf)
+        const deletedPeerCutoff = (!activePeer.isAdmin && !activePeer.isSelf && !activePeer.isGroup)
           ? Number(getDeletedPeersMap()[activePeer.userId] || 0)
           : 0;
 
@@ -4892,7 +5416,7 @@
         time: formatClock(now),
         timestamp: now,
         delivered: true,
-        seen: Boolean(activePeer.isSelf),
+        seen: Boolean(activePeer.isSelf || activePeer.isGroup),
         deletedByUser: false
       };
 
@@ -4904,7 +5428,9 @@
         };
       }
 
-      if (!activePeer.isAdmin && !activePeer.isSelf) {
+      if (activePeer.isGroup) {
+        payload.groupId = activePeer.groupId;
+      } else if (!activePeer.isAdmin && !activePeer.isSelf) {
         payload.receiverId = activePeer.userId;
         savePeerToContacts(activePeer);
       }
@@ -4987,17 +5513,28 @@
       headerSub.classList.remove("typing");
       setThreeDotTypingVisible(false);
 
-      if (peerObj.isSelf) {
+      if (peerObj.isGroup) {
+        headerName.textContent = peerObj.username || "Group";
+        const mCount = (peerObj.members || []).length;
+        headerSub.textContent = `গ্রুপ চ্যাট • ${mCount} জন সদস্য`;
+        renderAvatarIntoElement(headerAvatar, peerObj.username, "", true);
+        blockPeerBtn.style.display = "none";
+        deletePeerChatBtn.style.display = "none";
+        leaveGroupBtn.style.display = isAdminSession() ? "none" : "inline-block";
+        applyBlockUiState(false);
+      } else if (peerObj.isSelf) {
         headerName.textContent = `${session.username} (You)`;
         headerSub.textContent = `Your account • @${session.handle || session.userId}`;
         renderAvatarIntoElement(headerAvatar, session.username, session.photoDataUrl || session.photoUrl || "");
         blockPeerBtn.style.display = "none";
         deletePeerChatBtn.style.display = "none";
+        leaveGroupBtn.style.display = "none";
         applyBlockUiState(false);
       } else if (peerObj.isAdmin) {
         applyAdminHeaderDetails();
         blockPeerBtn.style.display = "none";
         deletePeerChatBtn.style.display = "none";
+        leaveGroupBtn.style.display = "none";
         applyBlockUiState(Boolean(session.blocked), "আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে। আপনি বর্তমানে মেসেজ পাঠাতে পারবেন না।");
       } else {
         headerName.textContent = peerObj.username || "User";
@@ -5006,6 +5543,7 @@
         renderAvatarIntoElement(headerAvatar, peerObj.username, peerObj.photoUrl || "");
         blockPeerBtn.style.display = "inline-block";
         deletePeerChatBtn.style.display = "inline-block";
+        leaveGroupBtn.style.display = "none";
         updateDirectChatBlockHeaderAndComposer();
       }
 
@@ -5028,6 +5566,21 @@
         }
       }, 2000);
     }
+
+    leaveGroupBtn.addEventListener("click", async () => {
+      if (!session || !activePeer || !activePeer.isGroup) return;
+      const gId = activePeer.groupId;
+      const currentMembers = Array.isArray(activePeer.members) ? activePeer.members.filter((id) => id !== session.userId) : [];
+      try {
+        await fetch(`${DB_GROUPS}/${encodeURIComponent(gId)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ members: currentMembers })
+        });
+      } catch {}
+      showToast("গ্রুপ থেকে বের হয়েছেন");
+      showInbox();
+    });
 
     // In-Chat Search Listeners
     toggleChatSearchBtn.addEventListener("click", () => {
@@ -5172,6 +5725,11 @@
     window.handleNativeBackPress = function () {
       if (topDownloadNotif.classList.contains("show")) {
         dismissTopDownloadNotif(0, -40);
+        return true;
+      }
+
+      if (createGroupOverlay.classList.contains("active")) {
+        createGroupOverlay.classList.remove("active");
         return true;
       }
 
@@ -5363,19 +5921,22 @@
       showOnboarding(session, true);
     });
 
-    // Instant live search on input as well as submit
+    // Disable live auto-search on typing; ONLY search when search button / form is submitted
     inboxSearchInput.addEventListener("input", () => {
-      const val = inboxSearchInput.value.trim();
-      searchClearBtn.classList.toggle("active", val.length > 0);
-      submittedSearchQuery = val;
-      renderInboxList();
+      const val = inboxSearchInput.value;
+      searchClearBtn.classList.toggle("active", val.trim().length > 0);
+      if (val.trim() === "" && submittedSearchQuery !== "") {
+        submittedSearchQuery = "";
+        renderInboxList();
+      }
     });
 
     inboxSearchForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       submittedSearchQuery = inboxSearchInput.value.trim();
+      searchClearBtn.classList.toggle("active", submittedSearchQuery.length > 0);
       if (hasNetworkConnection) {
-        await fetchAllDirectoryUsers();
+        await Promise.all([fetchAllDirectoryUsers(), fetchAllGroupsFromFirebase()]);
       }
       renderInboxList();
     });
@@ -5393,14 +5954,15 @@
     });
 
     blockPeerBtn.addEventListener("click", async () => {
-      if (!activePeer || activePeer.isAdmin || activePeer.isSelf) return;
+      if (!activePeer || activePeer.isAdmin || activePeer.isSelf || activePeer.isGroup) return;
       const currentlyBlocked = getBlockedPeersSet().has(activePeer.userId);
       await setBlockStatusForPeer(activePeer, !currentlyBlocked);
     });
 
+    // Inside chat: delete ONLY chat history of this account
     deletePeerChatBtn.addEventListener("click", async () => {
-      if (!activePeer || activePeer.isAdmin || activePeer.isSelf) return;
-      await deleteConversationWithPeer(activePeer);
+      if (!activePeer || activePeer.isAdmin || activePeer.isSelf || activePeer.isGroup) return;
+      await deleteOnlyChatInsideThread(activePeer);
     });
 
     peerActionCancelBtn.addEventListener("click", () => {
@@ -5419,17 +5981,18 @@
       const target = selectedPeerCard;
       peerActionOverlay.classList.remove("active");
       selectedPeerCard = null;
-      if (!target || target.isAdmin || target.isSelf) return;
+      if (!target || target.isAdmin || target.isSelf || target.isGroup) return;
       const currentlyBlocked = getBlockedPeersSet().has(target.userId);
       await setBlockStatusForPeer(target, !currentlyBlocked);
     });
 
-    peerDeleteConvBtn.addEventListener("click", async () => {
+    // Card long-press: delete BOTH chat & account from user's own list
+    peerDeleteAccountAndChatBtn.addEventListener("click", async () => {
       const target = selectedPeerCard;
       peerActionOverlay.classList.remove("active");
       selectedPeerCard = null;
-      if (!target || target.isAdmin || target.isSelf) return;
-      await deleteConversationWithPeer(target);
+      if (!target || target.isAdmin || target.isSelf || target.isGroup) return;
+      await deleteAccountAndChatFromMyList(target);
     });
 
     chatImgBtn.addEventListener("click", () => {
@@ -5458,7 +6021,6 @@
       setPendingChatImage("");
     });
 
-    // Add Reaction & Sync to Firebase for both ends
     document.querySelectorAll(".reaction-choice-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         if (!selectedMessage || !selectedMessage.id) return;
@@ -5564,6 +6126,10 @@
           label: `${cachedAdminProfile.name || "Admin"} (ADMIN)`,
           endpoint: `${DB_BASE}/${encodeURIComponent(session.nodeKey)}/messages`
         },
+        ...getMyGroupsList().map((g) => ({
+          label: `👥 ${g.name} (Group)`,
+          endpoint: `${DB_GROUPS}/${encodeURIComponent(g.groupId)}/messages`
+        })),
         ...cachedDirectThreads.map((t) => ({
           label: `${t.username} (@${t.handle || t.userId})`,
           endpoint: `${DB_DIRECT}/${encodeURIComponent(getDirectRoomId(session.userId, t.userId))}/messages`
@@ -5897,7 +6463,6 @@
       }
     });
 
-    // Live network listeners: instant Online on mobile data / Wi-Fi, instant Offline when lost
     window.addEventListener("online", async () => {
       updateNetworkBanner(true);
       const ok = await verifyRealInternetConnection();
@@ -5981,7 +6546,6 @@
       showOnboarding(initial, false);
     }
 
-    // Show swipeable top download notification every time the app is entered
     showTopDownloadNotif();
   </script>
 </body>
